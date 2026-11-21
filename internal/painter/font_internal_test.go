@@ -3,11 +3,14 @@
 package painter
 
 import (
+	"runtime"
 	"testing"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
 	"github.com/go-text/typesetting/font"
+	"github.com/go-text/typesetting/fontscan"
 	"github.com/go-text/typesetting/shaping"
 	"github.com/stretchr/testify/assert"
 )
@@ -474,3 +477,26 @@ func TestWalkStringKeycapInText(t *testing.T) {
 //	f.IndexInvoked = true
 //	return f.IndexFunc(r)
 //}
+
+// TestClearFontCacheLetsFontsGo: once the cache is cleared, a font that was
+// shaped with is no longer held (the shaper keeps a plan per face it saw).
+func TestClearFontCacheLetsFontsGo(t *testing.T) {
+	ClearFontCache()
+	freed := make(chan struct{})
+	func() {
+		face := loadMeasureFont(theme.DefaultTextFont())
+		faces := &dynamicFontMap{family: fontscan.SansSerif, faces: []*font.Face{face}}
+		MeasureString(faces, "held?", 12, fyne.TextStyle{})
+		runtime.SetFinalizer(face.Font, func(*font.Font) { close(freed) })
+	}()
+	ClearFontCache()
+	for i := 0; i < 5; i++ {
+		runtime.GC()
+		select {
+		case <-freed:
+			return
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	t.Error("the font shaped before the cache was cleared is still held")
+}

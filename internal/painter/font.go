@@ -195,6 +195,10 @@ func ClearFontCache() {
 
 	runBufferMut.Lock()
 	clear(shapeCache)
+	// The shaper keeps a shaping plan for every face it has seen, without
+	// limit, and each plan holds its face and so its parsed font: faces made
+	// after this are all new, so a new shaper lets the old ones go.
+	shaper = &shaping.HarfbuzzShaper{}
 	runBufferMut.Unlock()
 }
 
