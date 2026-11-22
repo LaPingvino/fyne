@@ -660,12 +660,39 @@ func (s *Scroll) refreshBars() {
 	s.refreshWithoutOffsetUpdate()
 }
 
-func (s *Scroll) scrollBy(dx, dy float32) {
+// CanScroll reports whether a scroll by (dx, dy) would move this
+// Scroll's content. The driver uses it to hand a wheel or touchpad scroll
+// to the Scroll around it when this one has nowhere to go: a short
+// multi-line Entry inside a scrolled list, or a nested Scroll at its end.
+func (s *Scroll) CanScroll(dx, dy float32) bool {
+	if s.Direction == ScrollNone || s.Content == nil {
+		return false
+	}
+	dx, dy = s.wheelAxes(dx, dy)
+	if s.Direction == ScrollVerticalOnly {
+		dx = 0
+	} else if s.Direction == ScrollHorizontalOnly {
+		dy = 0
+	}
+	size, minSize := s.Size(), s.Content.MinSize()
+	x := computeOffset(s.Offset.X, -dx, size.Width, minSize.Width)
+	y := computeOffset(s.Offset.Y, -dy, size.Height, minSize.Height)
+	return x != s.Offset.X || y != s.Offset.Y
+}
+
+// wheelAxes turns a vertical wheel into a horizontal scroll for content
+// that only overflows sideways.
+func (s *Scroll) wheelAxes(dx, dy float32) (float32, float32) {
 	minSize := s.Content.MinSize()
 	size := s.Size()
 	if size.Width < minSize.Width && size.Height >= minSize.Height && dx == 0 {
-		dx, dy = dy, dx
+		return dy, dx
 	}
+	return dx, dy
+}
+
+func (s *Scroll) scrollBy(dx, dy float32) {
+	dx, dy = s.wheelAxes(dx, dy)
 	if s.updateOffset(dx, dy) {
 		s.refreshWithoutOffsetUpdate()
 	}

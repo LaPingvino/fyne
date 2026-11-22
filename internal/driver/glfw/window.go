@@ -684,20 +684,25 @@ func (w *window) waitForDoubleTapEnded(co fyne.CanvasObject, ev *fyne.PointEvent
 
 func (w *window) processMouseScrolled(xoff float64, yoff float64) {
 	mousePos := w.mousePos
+	if math.Abs(xoff) >= scrollAccelerateCutoff {
+		xoff *= scrollAccelerateRate
+	}
+	if math.Abs(yoff) >= scrollAccelerateCutoff {
+		yoff *= scrollAccelerateRate
+	}
+	delta := fyne.NewDelta(float32(xoff)*scrollSpeed, float32(yoff)*scrollSpeed)
+	// The innermost Scrollable under the mouse gets the scroll, unless it
+	// says it has nowhere to go that way: then the one around it does.
 	co, pos, _ := w.findObjectAtPositionMatching(w.canvas, mousePos, func(object fyne.CanvasObject) bool {
 		_, ok := object.(fyne.Scrollable)
+		if c, can := object.(interface{ CanScroll(dx, dy float32) bool }); ok && can && !c.CanScroll(delta.DX, delta.DY) {
+			return false
+		}
 		return ok
 	})
 	if wid, ok := co.(fyne.Scrollable); ok {
-		if math.Abs(xoff) >= scrollAccelerateCutoff {
-			xoff *= scrollAccelerateRate
-		}
-		if math.Abs(yoff) >= scrollAccelerateCutoff {
-			yoff *= scrollAccelerateRate
-		}
-
 		ev := &fyne.ScrollEvent{}
-		ev.Scrolled = fyne.NewDelta(float32(xoff)*scrollSpeed, float32(yoff)*scrollSpeed)
+		ev.Scrolled = delta
 		ev.Position = pos
 		ev.AbsolutePosition = mousePos
 		wid.Scrolled(ev)

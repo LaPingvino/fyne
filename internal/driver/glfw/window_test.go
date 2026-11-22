@@ -1205,6 +1205,25 @@ func TestWindow_Scrolled(t *testing.T) {
 	}
 }
 
+func TestWindow_ScrolledPassesOutward(t *testing.T) {
+	w := createWindow("Test")
+	short := canvas.NewRectangle(color.White)
+	short.SetMinSize(fyne.NewSize(100, 40))
+	inner := container.NewVScroll(short)
+	inner.SetMinSize(fyne.NewSize(100, 80))
+	tall := canvas.NewRectangle(color.White)
+	tall.SetMinSize(fyne.NewSize(100, 1000))
+	outer := container.NewVScroll(container.NewVBox(inner, tall))
+	outer.SetMinSize(fyne.NewSize(100, 200))
+	w.SetContent(outer)
+	ensureCanvasSize(t, w, fyne.NewSize(100, 200).AddWidthHeight(theme.Padding()*2, theme.Padding()*2))
+
+	w.mousePos = fyne.NewPos(50, 30) // over the inner scroll, which has nothing to scroll
+	runOnMain(func() { w.processMouseScrolled(0, -5) })
+	assert.Equal(t, float32(0), inner.Offset.Y)
+	assert.Greater(t, outer.Offset.Y, float32(0), "the scroll went to the outer list")
+}
+
 func TestWindow_Tapped(t *testing.T) {
 	w := createWindow("Test")
 	prop := canvas.NewRectangle(color.White)

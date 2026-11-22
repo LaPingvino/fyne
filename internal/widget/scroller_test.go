@@ -73,3 +73,26 @@ func TestScrollContainer_AccessibilityChildren_NilContent(t *testing.T) {
 
 	assert.Nil(t, scroll.AccessibilityChildren())
 }
+
+func TestScroll_CanScroll(t *testing.T) {
+	rect := canvas.NewRectangle(color.Black)
+	rect.SetMinSize(fyne.NewSize(100, 300))
+	s := widget.NewVScroll(rect)
+	s.Resize(fyne.NewSize(100, 100))
+	assert.False(t, s.CanScroll(0, 10), "at the top, scrolling up has nowhere to go")
+	assert.True(t, s.CanScroll(0, -10))
+	s.Scrolled(&fyne.ScrollEvent{Scrolled: fyne.NewDelta(0, -500)})
+	assert.False(t, s.CanScroll(0, -10), "at the end")
+	assert.True(t, s.CanScroll(0, 10))
+
+	short := canvas.NewRectangle(color.Black)
+	short.SetMinSize(fyne.NewSize(100, 50))
+	fits := widget.NewVScroll(short)
+	fits.Resize(fyne.NewSize(100, 100))
+	assert.False(t, fits.CanScroll(0, -10), "content that fits never scrolls")
+
+	none := widget.NewVScroll(rect)
+	none.Direction = widget.ScrollNone
+	none.Resize(fyne.NewSize(100, 100))
+	assert.False(t, none.CanScroll(0, -10))
+}
