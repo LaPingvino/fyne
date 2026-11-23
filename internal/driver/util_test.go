@@ -550,3 +550,36 @@ func (s *scrollable) Size() fyne.Size {
 func (*scrollable) Visible() bool {
 	return true
 }
+
+func TestWalkVisibleObjectTree_NestedClip(t *testing.T) {
+	inner := canvas.NewRectangle(color.Black)
+	innerScroll := internal_widget.NewScroll(inner)
+	tall := container.NewWithoutLayout(innerScroll)
+	outer := internal_widget.NewScroll(tall)
+	outer.Resize(fyne.NewSize(100, 100))
+	tall.Resize(fyne.NewSize(100, 300))
+	innerScroll.Move(fyne.NewPos(10, 80))
+	innerScroll.Resize(fyne.NewSize(50, 60)) // 20 of its 60 within the outer scroll
+	inner.Resize(fyne.NewSize(50, 60))
+
+	var clipPos fyne.Position
+	var clipSize fyne.Size
+	driver.WalkVisibleObjectTree(outer, func(object fyne.CanvasObject, _ fyne.Position, clippingPos fyne.Position, clippingSize fyne.Size) bool {
+		if object == inner {
+			clipPos, clipSize = clippingPos, clippingSize
+		}
+		return false
+	}, nil)
+	assert.Equal(t, fyne.NewPos(10, 80), clipPos)
+	assert.Equal(t, fyne.NewSize(50, 20), clipSize)
+
+	// wholly outside: nothing of it seen
+	innerScroll.Move(fyne.NewPos(10, 150))
+	driver.WalkVisibleObjectTree(outer, func(object fyne.CanvasObject, _ fyne.Position, clippingPos fyne.Position, clippingSize fyne.Size) bool {
+		if object == inner {
+			clipSize = clippingSize
+		}
+		return false
+	}, nil)
+	assert.Equal(t, float32(0), clipSize.Height)
+}

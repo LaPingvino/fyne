@@ -168,8 +168,9 @@ func walkObjectTree(
 	}
 
 	if isClipWithRenderer(obj, renderer) {
-		clipPos = pos
-		clipSize = obj.Size()
+		// a clip inside another is cut to it, as the GL painter's clip stack
+		// does: what a nested scroll holds past its parent's edge is not seen
+		clipPos, clipSize = intersectClip(pos, obj.Size(), clipPos, clipSize)
 	}
 
 	if beforeChildren != nil {
@@ -236,4 +237,13 @@ func isClipWithRenderer(o fyne.CanvasObject, r fyne.WidgetRenderer) bool {
 
 	_, clip := r.(interface{ IsClip() })
 	return clip
+}
+
+// intersectClip is the area of the clip at pos (size) that lies within the
+// clip around it (outerPos, outerSize); an empty size if none does.
+func intersectClip(pos fyne.Position, size fyne.Size, outerPos fyne.Position, outerSize fyne.Size) (fyne.Position, fyne.Size) {
+	left, top := max(pos.X, outerPos.X), max(pos.Y, outerPos.Y)
+	right := min(pos.X+size.Width, outerPos.X+outerSize.Width)
+	bottom := min(pos.Y+size.Height, outerPos.Y+outerSize.Height)
+	return fyne.NewPos(left, top), fyne.NewSize(max(right-left, 0), max(bottom-top, 0))
 }
