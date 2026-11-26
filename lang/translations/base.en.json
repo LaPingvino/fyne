@@ -1,5 +1,6 @@
 {
     "Advanced": "Advanced",
+    "All files": "All files",
     "Cancel": "Cancel",
     "Confirm": "Confirm",
     "Copy": "Copy",
@@ -7,8 +8,11 @@
     "Cut": "Cut",
     "Enter filename": "Enter filename",
     "Error": "Error",
+    "Everything": "Everything",
     "Favourites": "Favourites",
     "File": "File",
+    "File name": "File name",
+    "Files of type": "Files of type",
     "Folder": "Folder",
     "New Folder": "New Folder",
     "No": "No",
@@ -22,6 +26,7 @@
     "Show Hidden Files": "Show Hidden Files",
     "Undo": "Undo",
     "Yes": "Yes",
+    "checking…": "checking…",
     "file.name": {
         "other": "Name"
     },
@@ -34,6 +39,7 @@
     "monday.short": "Mon",
     "saturday": "Saturday",
     "saturday.short": "Sat",
+    "shown": "shown",
     "sunday": "Sunday",
     "sunday.short": "Sun",
     "thursday": "Thursday",

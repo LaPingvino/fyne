@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -846,4 +847,259 @@ func TestFileDialogSizeBeforeShow(t *testing.T) {
 	d.Show()
 	assert.Equal(t, fyne.NewSize(700, 500), d.dialog.win.Content.Size())
 	d.Hide()
+}
+
+func countFiles(f *FileDialog) map[string]int {
+	counts := map[string]int{}
+	for _, uri := range f.dialog.data {
+		if ok, _ := storage.CanList(uri); !ok {
+			counts[uri.Extension()]++
+		}
+	}
+	return counts
+}
+
+func testDataLister(t *testing.T) fyne.ListableURI {
+	workingDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lister, err := storage.ListerForURI(storage.NewFileURI(filepath.Join(workingDir, "testdata")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return lister
+}
+
+func TestFileNamedFilters(t *testing.T) {
+	win := test.NewTempWindow(t, widget.NewLabel("Content"))
+	f := NewFileOpen(func(fyne.URIReadCloser, error) {}, win)
+	f.SetFilters([]NamedFilter{
+		{Name: "Images", Filter: storage.NewExtensionFileFilter([]string{".png", ".jpg"})},
+		{Name: "Text", Filter: storage.NewExtensionFileFilter([]string{".txt"})},
+	})
+	f.Show()
+	f.dialog.setLocation(testDataLister(t))
+
+	sel := f.dialog.fileType
+	assert.NotNil(t, sel)
+	assert.Equal(t, []string{"Images", "Text", "All files"}, sel.Options)
+	assert.Equal(t, "Images", sel.Selected)
+	assert.Equal(t, "Files of type", fyne.AccessibleLabel(sel))
+	assert.Equal(t, map[string]int{".png": 11, ".jpg": 1}, countFiles(f))
+
+	sel.SetSelected("Text")
+	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
+
+	sel.SetSelected("All files")
+	assert.Greater(t, countFiles(f)[".xml"], 0)
+
+	f.SetFilter(storage.NewExtensionFileFilter([]string{".png"}))
+	assert.Nil(t, f.dialog.fileType)
+	assert.Equal(t, map[string]int{".png": 11}, countFiles(f))
+}
+
+func TestFileNamedFiltersAfterShow(t *testing.T) {
+	win := test.NewTempWindow(t, widget.NewLabel("Content"))
+	f := NewFileOpen(func(fyne.URIReadCloser, error) {}, win)
+	f.Show()
+	f.dialog.setLocation(testDataLister(t))
+	assert.Nil(t, f.dialog.fileType)
+
+	f.SetFilters([]NamedFilter{{Name: "Text", Filter: storage.NewExtensionFileFilter([]string{".txt"})}})
+	assert.NotNil(t, f.dialog.fileType)
+	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
+
+	f.SelectFilter(1) // All files
+	assert.Equal(t, "All files", f.dialog.fileType.Selected)
+	assert.Greater(t, countFiles(f)[".xml"], 0)
+}
+
+func TestFileSelectFilterBeforeShow(t *testing.T) {
+	win := test.NewTempWindow(t, widget.NewLabel("Content"))
+	f := NewFileOpen(func(fyne.URIReadCloser, error) {}, win)
+	f.SetFilters([]NamedFilter{
+		{Name: "Images", Filter: storage.NewExtensionFileFilter([]string{".png"})},
+		{Name: "Text", Filter: storage.NewExtensionFileFilter([]string{".txt"})},
+	})
+	f.SelectFilter(1)
+	f.SelectFilter(5) // out of range: ignored
+	f.Show()
+	f.dialog.setLocation(testDataLister(t))
+	assert.Equal(t, "Text", f.dialog.fileType.Selected)
+	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
+}
+
+func TestFileNamedFiltersSave(t *testing.T) {
+	win := test.NewTempWindow(t, widget.NewLabel("Content"))
+	f := NewFileSave(func(fyne.URIWriteCloser, error) {}, win)
+	f.SetFilters([]NamedFilter{
+		{Name: "Text", Filter: storage.NewExtensionFileFilter([]string{".txt", ".text"})},
+		{Name: "Pictures", Filter: storage.NewExtensionFileFilter([]string{".png"})},
+		{Name: "Markup", Filter: storage.NewMimeTypeFileFilter([]string{"text/xml"})},
+	})
+	f.SetFileName("notes.txt")
+	f.Show()
+	name := f.dialog.fileName.(*widget.Entry)
+	assert.Equal(t, "File name", fyne.AccessibleLabel(name))
+
+	f.dialog.fileType.SetSelected("Pictures")
+	assert.Equal(t, "notes.png", name.Text)
+	f.dialog.fileType.SetSelected("Markup") // not by extension: the name is kept
+	assert.Equal(t, "notes.png", name.Text)
+	f.dialog.fileType.SetSelected("All files")
+	assert.Equal(t, "notes.png", name.Text)
+	f.dialog.fileType.SetSelected("Text")
+	assert.Equal(t, "notes.txt", name.Text)
+
+	name.SetText("notes.text") // already of the type: kept
+	f.dialog.fileType.SetSelected("Pictures")
+	f.dialog.fileType.SetSelected("Text")
+	assert.Equal(t, "notes.txt", name.Text)
+	name.SetText("notes.text")
+	f.dialog.fileType.SetSelected("All files")
+	f.dialog.fileType.SetSelected("Text")
+	assert.Equal(t, "notes.text", name.Text)
+
+	name.SetText("draft.v2")
+	f.dialog.fileType.SetSelected("Pictures")
+	assert.Equal(t, "draft.v2.png", name.Text)
+}
+
+func TestWithExtension(t *testing.T) {
+	filters := []NamedFilter{
+		{Name: "Fountain", Filter: storage.NewExtensionFileFilter([]string{".fountain", ".eo.fountain"})},
+		{Name: "PDF", Filter: storage.NewExtensionFileFilter([]string{".pdf"})},
+		{Name: "All files"},
+	}
+	assert.Equal(t, "film.pdf", withExtension("film.eo.fountain", ".pdf", filters))
+	assert.Equal(t, "Film.pdf", withExtension("Film.FOUNTAIN", ".pdf", filters))
+	assert.Equal(t, "film.fountain", withExtension("film", ".fountain", filters))
+	assert.Equal(t, "", withExtension("", ".pdf", filters))
+	assert.Equal(t, ".pdf.fountain", withExtension(".pdf", ".fountain", filters))
+}
+
+// classifyOnTest has the dialog's classified files shown on the test's goroutine, in waitForKinds.
+func classifyOnTest(t *testing.T) chan func() {
+	queue := make(chan func(), 64)
+	classifiedDo = func(fn func()) { queue <- fn }
+	t.Cleanup(func() { classifiedDo = fyne.Do })
+	return queue
+}
+
+// waitForKinds waits until the dialog knows the kind of every file it lists and shows them.
+func waitForKinds(t *testing.T, f *FileDialog, queue chan func()) {
+	for {
+		k := &f.dialog.fileKinds
+		k.mu.Lock()
+		done := len(k.pending) == 0 && k.flush == nil
+		k.mu.Unlock()
+		if done {
+			return
+		}
+		select {
+		case fn := <-queue:
+			fn()
+		case <-time.After(2 * time.Second):
+			t.Fatal("files not classified")
+		}
+	}
+}
+
+func TestFileKinds(t *testing.T) {
+	queue := classifyOnTest(t)
+	win := test.NewTempWindow(t, widget.NewLabel("Content"))
+	f := NewFileOpen(func(fyne.URIReadCloser, error) {}, win)
+	f.SetFilters([]NamedFilter{
+		{Name: "All pictures", Filter: storage.NewExtensionFileFilter([]string{".png", ".jpg"}), Kind: "Picture"},
+		{Name: "PNG", Filter: storage.NewExtensionFileFilter([]string{".png"}), Kind: "Picture"},
+		{Name: "Text", Filter: storage.NewExtensionFileFilter([]string{".txt", ".xml"}), Kind: "Text"},
+	})
+	f.SetFileKinds([]string{"Picture", "Text"}, func(u fyne.URI) string {
+		switch u.Extension() {
+		case ".png", ".jpg":
+			return "Picture"
+		case ".txt":
+			return "Text"
+		}
+		return ""
+	})
+	f.Show()
+	f.dialog.setLocation(testDataLister(t))
+	buttons := f.dialog.fileKinds.buttons
+	assert.Len(t, buttons, 3)
+	assert.Equal(t, "Everything", buttons[2].Text)
+	assert.Equal(t, widget.HighImportance, buttons[0].Importance)
+	assert.Equal(t, "Picture, shown", fyne.AccessibleLabel(buttons[0]))
+
+	waitForKinds(t, f, queue)
+	assert.Equal(t, map[string]int{".png": 11, ".jpg": 1}, countFiles(f))
+
+	test.Tap(buttons[1]) // Text: its filter follows
+	assert.Equal(t, "Text", f.dialog.fileType.Selected)
+	waitForKinds(t, f, queue)
+	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f)) // the .xml are of no kind
+
+	test.Tap(buttons[2]) // Everything
+	assert.Equal(t, "All files", f.dialog.fileType.Selected)
+	assert.Greater(t, countFiles(f)[".xml"], 0)
+
+	f.dialog.fileType.SetSelected("PNG") // the kind follows the filter
+	assert.Equal(t, "Picture", f.kind)
+	assert.Equal(t, map[string]int{".png": 11}, countFiles(f))
+	assert.Equal(t, "Picture", f.dialog.kindOf(f.dialog.data[len(f.dialog.data)-1]))
+	f.Hide()
+}
+
+func TestFileKindsSlowClassifier(t *testing.T) {
+	queue := classifyOnTest(t)
+	win := test.NewTempWindow(t, widget.NewLabel("Content"))
+	release := make(chan struct{})
+	f := NewFileOpen(func(fyne.URIReadCloser, error) {}, win)
+	f.SetFilter(storage.NewExtensionFileFilter([]string{".txt"}))
+	f.SetFileKinds([]string{"Text"}, func(fyne.URI) string {
+		<-release
+		return "Text"
+	})
+	f.Show()
+	f.dialog.setLocation(testDataLister(t))
+	assert.Empty(t, countFiles(f)) // not known yet: not shown under its kind
+
+	f.SelectFileKind("")
+	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
+	assert.Equal(t, "checking…", f.dialog.kindOf(f.dialog.data[len(f.dialog.data)-1]))
+
+	f.SelectFileKind("Text")
+	close(release)
+	waitForKinds(t, f, queue)
+	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
+	f.Hide()
+}
+
+func TestFileKindsSelectBeforeShow(t *testing.T) {
+	queue := classifyOnTest(t)
+	win := test.NewTempWindow(t, widget.NewLabel("Content"))
+	f := NewFileOpen(func(fyne.URIReadCloser, error) {}, win)
+	f.SetFilters([]NamedFilter{
+		{Name: "All pictures", Filter: storage.NewExtensionFileFilter([]string{".png", ".jpg"}), Kind: "Picture"},
+		{Name: "Text", Filter: storage.NewExtensionFileFilter([]string{".txt"}), Kind: "Text"},
+	})
+	f.SetFileKinds([]string{"Picture", "Text"}, func(u fyne.URI) string {
+		if u.Extension() == ".txt" {
+			return "Text"
+		}
+		return "Picture"
+	})
+	f.SelectFilter(1) // the kind follows
+	assert.Equal(t, "Text", f.kind)
+	f.SelectFileKind("Picture") // the filter follows
+	assert.Equal(t, 0, f.filterIndex)
+	f.SelectFileKind("Text")
+	f.Show()
+	f.dialog.setLocation(testDataLister(t))
+	waitForKinds(t, f, queue)
+	assert.Equal(t, "Text", f.dialog.fileType.Selected)
+	assert.Equal(t, widget.HighImportance, f.dialog.fileKinds.buttons[1].Importance)
+	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
+	f.Hide()
 }

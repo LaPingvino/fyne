@@ -3,6 +3,13 @@
 This file lists the main changes with each version of the Fyne toolkit.
 More detailed release notes can be found on the [releases page](https://github.com/fyne-io/fyne/releases). 
 
+## 2.9.0 - Unreleased
+
+### Added
+
+* File dialog: named file types to choose between, `FileDialog.SetFilters` with `NamedFilter`, shown as a "Files of type" select beside the file name ("All files" is added last); in a save dialog choosing a type gives the name its extension. `SelectFilter` picks the one in use
+* File dialog: file kinds, `FileDialog.SetFileKinds`: a row of toggles above the files (each kind and "Everything") and a badge on each file, its kind told by a classifier the dialog runs in the background, so it may look inside the files
+
 ## 2.8.1 - 26 Aug 2026
 
 ### Changed

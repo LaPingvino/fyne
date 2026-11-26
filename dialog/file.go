@@ -65,6 +65,12 @@ type fileDialogPanel interface {
 type fileDialog struct {
 	file             *FileDialog
 	fileName         textWidget
+	fileType         *widget.Select
+	footer           *fyne.Container
+	nameScroll       *container.Scroll
+	filesArea        *fyne.Container
+	fileKinds        fileKinds
+	listing          []fyne.URI // the folder's files, of any kind
 	title            *widget.Label
 	dismiss          *widget.Button
 	open             *widget.Button
@@ -101,6 +107,11 @@ type FileDialog struct {
 	confirmText, dismissText string
 	desiredSize              fyne.Size
 	filter                   storage.FileFilter
+	filters                  []NamedFilter
+	filterIndex              int
+	kinds                    []string
+	classify                 func(fyne.URI) string
+	kind                     string
 	save                     bool
 	// this will be applied to dialog.dir when it's loaded
 	startingLocation fyne.ListableURI
@@ -124,6 +135,7 @@ func (f *fileDialog) makeUI() fyne.CanvasObject {
 			}
 		}
 		saveName.SetPlaceHolder(lang.L("Enter filename"))
+		fyne.SetAccessibleLabel(saveName, lang.L("File name"))
 		saveName.OnSubmitted = func(string) {
 			f.open.OnTapped()
 		}
@@ -160,6 +172,11 @@ func (f *fileDialog) makeUI() fyne.CanvasObject {
 
 	f.breadcrumb = container.NewHBox()
 	f.breadcrumbScroll = container.NewHScroll(container.NewPadded(f.breadcrumb))
+	f.filesArea = container.NewBorder(
+		f.breadcrumbScroll, nil, nil, nil,
+		f.filesScroll,
+	)
+	f.updateKinds()
 	title := label + " " + lang.L("File")
 	if f.file.isDirectory() {
 		title = label + " " + lang.L("Folder")
@@ -254,27 +271,32 @@ func (f *fileDialog) makeUI() fyne.CanvasObject {
 		f.title,
 	)
 
-	footer := container.NewBorder(
+	f.nameScroll = container.NewHScroll(f.fileName)
+	f.footer = container.NewBorder(
 		nil, nil, nil, buttons,
-		container.NewHScroll(f.fileName),
+		f.nameScroll,
 	)
+	f.updateFileType()
 
 	body := container.NewHSplit(
 		f.favoritesList,
-		container.NewBorder(
-			f.breadcrumbScroll, nil, nil, nil,
-			f.filesScroll,
-		),
+		f.filesArea,
 	)
 	body.SetOffset(0) // Set the minimum offset so that the favoritesList takes only its minimal width
 
-	return container.NewBorder(header, footer, nil, nil, body)
+	return container.NewBorder(header, f.footer, nil, nil, body)
+}
+
+// hide closes the dialog and ends its background work.
+func (f *fileDialog) hide() {
+	f.stopClassifying()
+	f.win.Hide()
 }
 
 func (f *fileDialog) makeOpenButton(label string) *widget.Button {
 	btn := widget.NewButton(label, func() {
 		if f.file.callback == nil {
-			f.win.Hide()
+			f.hide()
 			if f.file.onClosedCallback != nil {
 				f.file.onClosedCallback(false)
 			}
@@ -288,7 +310,7 @@ func (f *fileDialog) makeOpenButton(label string) *widget.Button {
 
 			exists, _ := storage.Exists(location)
 			if !exists {
-				f.win.Hide()
+				f.hide()
 				if f.file.onClosedCallback != nil {
 					f.file.onClosedCallback(true)
 				}
@@ -308,7 +330,7 @@ func (f *fileDialog) makeOpenButton(label string) *widget.Button {
 					if !ok {
 						return
 					}
-					f.win.Hide()
+					f.hide()
 
 					callback(storage.Writer(location))
 					if f.file.onClosedCallback != nil {
@@ -317,14 +339,14 @@ func (f *fileDialog) makeOpenButton(label string) *widget.Button {
 				}, f.file.parent)
 		} else if f.selected != nil {
 			callback, _ := f.file.callback.(func(fyne.URIReadCloser, error))
-			f.win.Hide()
+			f.hide()
 			if f.file.onClosedCallback != nil {
 				f.file.onClosedCallback(true)
 			}
 			callback(storage.Reader(f.selected))
 		} else if f.file.isDirectory() {
 			callback, _ := f.file.callback.(func(fyne.ListableURI, error))
-			f.win.Hide()
+			f.hide()
 			if f.file.onClosedCallback != nil {
 				f.file.onClosedCallback(true)
 			}
@@ -340,7 +362,7 @@ func (f *fileDialog) makeOpenButton(label string) *widget.Button {
 
 func (f *fileDialog) makeDismissButton(label string) *widget.Button {
 	btn := widget.NewButton(label, func() {
-		f.win.Hide()
+		f.hide()
 		if f.file.onClosedCallback != nil {
 			f.file.onClosedCallback(false)
 		}
@@ -476,7 +498,9 @@ func (f *fileDialog) refreshDir(dir fyne.ListableURI) {
 
 		return strings.ToLower(icons[i].Name()) < strings.ToLower(icons[j].Name())
 	})
-	f.data = icons
+	f.listing = icons
+	f.data = f.ofKind(icons)
+	f.classifyFiles(icons)
 
 	f.files.Refresh()
 	f.filesScroll.Offset = fyne.NewPos(0, 0)
@@ -778,7 +802,7 @@ func (f *FileDialog) Hide() {
 	if f.dialog == nil {
 		return
 	}
-	f.dialog.win.Hide()
+	f.dialog.hide()
 	if f.onClosedCallback != nil {
 		f.onClosedCallback(false)
 	}
@@ -846,15 +870,169 @@ func (f *FileDialog) SetOnClosed(closed func()) {
 }
 
 // SetFilter sets a filter for limiting files that can be chosen in the file dialog.
+// It replaces any filters set with SetFilters, so no file type is offered.
 func (f *FileDialog) SetFilter(filter storage.FileFilter) {
 	if f.isDirectory() {
 		fyne.LogError("Cannot set a filter for a folder dialog", nil)
 		return
 	}
 	f.filter = filter
+	f.filters = nil
 	if f.dialog != nil {
+		f.dialog.updateFileType()
 		f.dialog.refreshDir(f.dialog.dir)
 	}
+}
+
+// NamedFilter is a file filter with the name of the file type it lets through,
+// such as "Images" or "Text documents", for the user to choose in a file dialog.
+//
+// Since: 2.9
+type NamedFilter struct {
+	Name   string
+	Filter storage.FileFilter
+
+	// Kind is the file kind (see SetFileKinds) whose files this filter lets through, if any:
+	// choosing the filter shows that kind, and choosing the kind chooses its first filter.
+	Kind string
+}
+
+// SetFilters sets the file types the user can choose between in the file dialog.
+// The dialog shows a select listing their names, with "All files" added at the end,
+// and the first one is in use when the dialog opens.
+// In a save dialog, choosing a type whose filter is a storage.ExtensionFileFilter
+// gives the file name that type's first extension.
+// It is normally called before the dialog is shown.
+//
+// Since: 2.9
+func (f *FileDialog) SetFilters(filters []NamedFilter) {
+	if f.isDirectory() {
+		fyne.LogError("Cannot set a filter for a folder dialog", nil)
+		return
+	}
+	f.filters = nil
+	for _, filter := range filters {
+		if filter.Filter != nil {
+			f.filters = append(f.filters, filter)
+		}
+	}
+	f.filter = nil
+	f.filterIndex = 0
+	if len(f.filters) > 0 {
+		f.filter = f.filters[0].Filter
+		f.filters = append(f.filters, NamedFilter{Name: lang.L("All files")})
+	}
+	if f.dialog != nil {
+		f.dialog.updateFileType()
+		f.dialog.refreshDir(f.dialog.dir)
+	}
+}
+
+// updateFileType shows the file name alone, or beside the "Files of type" select
+// if the dialog has named filters.
+func (f *fileDialog) updateFileType() {
+	f.fileType = f.makeFileTypeSelect()
+	if f.fileType == nil {
+		f.footer.Objects[0] = f.nameScroll
+	} else {
+		f.footer.Objects[0] = container.NewGridWithColumns(2, f.nameScroll, f.fileType)
+	}
+	f.footer.Refresh()
+}
+
+// SelectFilter chooses which of the filters set with SetFilters is in use,
+// by its index; the "All files" entry follows the last of them.
+// It is normally called before the dialog is shown.
+//
+// Since: 2.9
+func (f *FileDialog) SelectFilter(index int) {
+	if index < 0 || index >= len(f.filters) {
+		fyne.LogError(fmt.Sprintf("No file filter at index %d", index), nil)
+		return
+	}
+	if f.dialog != nil && f.dialog.fileType != nil {
+		f.dialog.fileType.SetSelectedIndex(index)
+		return
+	}
+	f.filterIndex = index
+	f.filter = f.filters[index].Filter
+	if len(f.kinds) > 0 {
+		if f.filter == nil {
+			f.kind = ""
+		} else if f.filters[index].Kind != "" {
+			f.kind = f.filters[index].Kind
+		}
+	}
+}
+
+// makeFileTypeSelect is the "Files of type" select for the dialog's named filters,
+// or nil if it has none.
+func (f *fileDialog) makeFileTypeSelect() *widget.Select {
+	filters := f.file.filters
+	if len(filters) == 0 {
+		return nil
+	}
+	names := make([]string, len(filters))
+	for i, filter := range filters {
+		names[i] = filter.Name
+	}
+	sel := widget.NewSelect(names, nil)
+	fyne.SetAccessibleLabel(sel, lang.L("Files of type"))
+	sel.SetSelectedIndex(f.file.filterIndex)
+	sel.OnChanged = func(string) {
+		f.file.filterIndex = sel.SelectedIndex()
+		f.setFilter(filters[f.file.filterIndex].Filter)
+		f.syncKindToFilter(filters[f.file.filterIndex])
+	}
+	return sel
+}
+
+// setFilter is the user choosing a file type: the list shows its files and,
+// when saving, the file name takes its extension.
+func (f *fileDialog) setFilter(filter storage.FileFilter) {
+	f.file.filter = filter
+	if f.file.save {
+		name := f.fileName.(*widget.Entry).Text
+		if ext, ok := filter.(*storage.ExtensionFileFilter); ok && len(ext.Extensions) > 0 && !hasExtension(name, ext.Extensions) {
+			f.fileName.SetText(withExtension(name, ext.Extensions[0], f.file.filters))
+		}
+	}
+	if f.dir != nil {
+		f.refreshDir(f.dir)
+	}
+}
+
+// hasExtension reports whether name ends in one of the extensions.
+func hasExtension(name string, extensions []string) bool {
+	lower := strings.ToLower(name)
+	for _, e := range extensions {
+		if len(e) < len(name) && strings.HasSuffix(lower, strings.ToLower(e)) {
+			return true
+		}
+	}
+	return false
+}
+
+// withExtension is name ending in ext instead of the extension of any of the filters.
+// An extension no filter knows is kept, since it may be part of the name.
+func withExtension(name, ext string, filters []NamedFilter) string {
+	if name == "" {
+		return ""
+	}
+	lower := strings.ToLower(name)
+	known := ""
+	for _, filter := range filters {
+		exts, ok := filter.Filter.(*storage.ExtensionFileFilter)
+		if !ok {
+			continue
+		}
+		for _, e := range exts.Extensions {
+			if len(e) > len(known) && len(e) < len(name) && strings.HasSuffix(lower, strings.ToLower(e)) {
+				known = e
+			}
+		}
+	}
+	return name[:len(name)-len(known)] + ext
 }
 
 // SetFileName sets the filename in a FileDialog in save mode.

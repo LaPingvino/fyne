@@ -2,6 +2,7 @@ package dialog
 
 import (
 	"path/filepath"
+	"strings"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -33,7 +34,8 @@ type fileDialogItem struct {
 	picker *fileDialog
 
 	name     string
-	id       int // id in the parent container
+	kind     string // its badge, if the dialog has file kinds
+	id       int    // id in the parent container
 	choose   func(id int)
 	open     func()
 	location fyne.URI
@@ -48,13 +50,25 @@ func (i *fileDialogItem) CreateRenderer() fyne.WidgetRenderer {
 	text.Wrapping = fyne.TextWrapBreak
 	icon := widget.NewFileIcon(i.location)
 	over := &canvas.Image{}
+	th := i.Theme()
+	v := fyne.CurrentApp().Settings().ThemeVariant()
+	badge := canvas.NewRectangle(th.Color(theme.ColorNameInputBackground, v))
+	badge.CornerRadius = th.Size(theme.SizeNameInputRadius)
+	kind := canvas.NewText("", th.Color(theme.ColorNameForeground, v))
+	kind.TextSize = th.Size(theme.SizeNameCaptionText)
+	kind.TextStyle.Bold = true
+	format := canvas.NewText("", th.Color(theme.ColorNamePlaceHolder, v))
+	format.TextSize = th.Size(theme.SizeNameCaptionText)
 
 	return &fileItemRenderer{
 		item:         i,
 		icon:         icon,
 		text:         text,
 		over:         over,
-		objects:      []fyne.CanvasObject{icon, text, over},
+		badge:        badge,
+		kind:         kind,
+		format:       format,
+		objects:      []fyne.CanvasObject{icon, text, over, badge, kind, format},
 		fileTextSize: widget.NewLabel("M\nM").MinSize().Height, // cache two-line label height,
 	}
 }
@@ -72,6 +86,19 @@ func (i *fileDialogItem) setLocation(l fyne.URI, dir, up bool) {
 	if up {
 		i.name = "(" + lang.X("file.parent", "Parent") + ")"
 	}
+
+	i.kind = ""
+	if !dir {
+		i.kind = i.picker.kindOf(l)
+	}
+	label := l.Name()
+	if up {
+		label = i.name
+	}
+	if i.kind != "" {
+		label += ", " + i.kind
+	}
+	fyne.SetAccessibleLabel(i, label)
 
 	i.Refresh()
 }
@@ -117,6 +144,9 @@ type fileItemRenderer struct {
 	text    *widget.Label
 	over    *canvas.Image
 	objects []fyne.CanvasObject
+
+	badge        *canvas.Rectangle
+	kind, format *canvas.Text
 }
 
 func (s *fileItemRenderer) Layout(size fyne.Size) {
@@ -130,6 +160,14 @@ func (s *fileItemRenderer) Layout(size fyne.Size) {
 		s.text.Alignment = fyne.TextAlignCenter
 		s.text.Resize(fyne.NewSize(size.Width, s.fileTextSize))
 		s.text.Move(fyne.NewPos(0, size.Height-s.fileTextSize))
+
+		// the kind on the icon's foot
+		kindSize := s.kind.MinSize()
+		pad := theme.Padding()
+		s.badge.Resize(kindSize.AddWidthHeight(pad*2, 0))
+		s.badge.Move(fyne.NewPos((size.Width-kindSize.Width)/2-pad, iconSize-kindSize.Height))
+		s.kind.Move(s.badge.Position().AddXY(pad, 0))
+		s.format.Hide()
 	} else {
 		s.icon.Resize(fyne.NewSquareSize(iconSizeInline))
 		s.icon.Move(fyne.NewPos(theme.Padding(), (size.Height-iconSizeInline)/2))
@@ -141,6 +179,27 @@ func (s *fileItemRenderer) Layout(size fyne.Size) {
 		textMin := s.text.MinSize()
 		s.text.Resize(fyne.NewSize(size.Width, textMin.Height))
 		s.text.Move(fyne.NewPos(iconSizeInline, (size.Height-textMin.Height)/2))
+
+		// the kind and format at the row's end
+		pad := theme.Padding()
+		formatSize := s.format.MinSize()
+		s.format.Move(fyne.NewPos(size.Width-formatSize.Width-pad, (size.Height-formatSize.Height)/2))
+		kindSize := s.kind.MinSize()
+		s.badge.Resize(kindSize.AddWidthHeight(pad*2, 0))
+		s.badge.Move(fyne.NewPos(s.format.Position().X-kindSize.Width-pad*3, (size.Height-kindSize.Height)/2))
+		s.kind.Move(s.badge.Position().AddXY(pad, 0))
+		s.format.Show()
+		if s.item.kind != "" {
+			s.text.Resize(fyne.NewSize(s.badge.Position().X-iconSizeInline, textMin.Height))
+		}
+	}
+	if s.item.kind == "" {
+		s.badge.Hide()
+		s.kind.Hide()
+		s.format.Hide()
+	} else {
+		s.badge.Show()
+		s.kind.Show()
 	}
 }
 
@@ -158,6 +217,20 @@ func (s *fileItemRenderer) Refresh() {
 
 	s.text.SetText(s.item.name)
 	s.icon.SetURI(s.item.location)
+	s.kind.Text = s.item.kind
+	s.format.Text = ""
+	if s.item.kind != "" {
+		s.format.Text = strings.ToUpper(strings.TrimPrefix(s.item.location.Extension(), "."))
+	}
+	th := s.item.Theme()
+	v := fyne.CurrentApp().Settings().ThemeVariant()
+	s.badge.FillColor = th.Color(theme.ColorNameInputBackground, v)
+	s.kind.Color = th.Color(theme.ColorNameForeground, v)
+	s.format.Color = th.Color(theme.ColorNamePlaceHolder, v)
+	s.Layout(s.item.Size())
+	s.badge.Refresh()
+	s.kind.Refresh()
+	s.format.Refresh()
 
 	loc := s.item.location
 	if loc.Path()[len(loc.Path())-1] == '/' {
