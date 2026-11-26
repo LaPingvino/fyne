@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/internal"
 	"fyne.io/fyne/v2/internal/goos"
 	"fyne.io/fyne/v2/lang"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/storage/repository"
 	"fyne.io/fyne/v2/theme"
@@ -69,6 +70,8 @@ type fileDialog struct {
 	footer           *fyne.Container
 	nameScroll       *container.Scroll
 	filesArea        *fyne.Container
+	actions          *fyne.Container // Cancel and Open
+	typeRow          *fyne.Container // the kind toggles and the file type select
 	fileKinds        fileKinds
 	listing          []fyne.URI // the folder's files, of any kind
 	title            *widget.Label
@@ -164,6 +167,7 @@ func (f *fileDialog) makeUI() fyne.CanvasObject {
 	f.dismiss = f.makeDismissButton(dismissLabel)
 
 	buttons := container.NewGridWithRows(1, f.dismiss, f.open)
+	f.actions = buttons
 
 	f.filesScroll = container.NewScroll(nil) // filesScroll's content will be set by setView function.
 	verticalExtra := float32(float64(iconSize) * 0.25)
@@ -794,7 +798,14 @@ func (f *FileDialog) Resize(size fyne.Size) {
 	if f.dialog == nil {
 		return
 	}
-	f.dialog.win.Resize(internal.MaxSizes(size, f.MinSize()))
+	size = internal.MaxSizes(size, f.MinSize())
+	if c := f.parent.Canvas().Size(); !c.IsZero() {
+		size = internal.MinSizes(size, c)
+		f.dialog.win.Resize(size)
+		f.dialog.win.Move(fyne.NewPos((c.Width-size.Width)/2, (c.Height-size.Height)/2)) // centred as shown
+		return
+	}
+	f.dialog.win.Resize(size)
 }
 
 // Hide hides the file dialog.
@@ -932,10 +943,38 @@ func (f *FileDialog) SetFilters(filters []NamedFilter) {
 // if the dialog has named filters.
 func (f *fileDialog) updateFileType() {
 	f.fileType = f.makeFileTypeSelect()
-	if f.fileType == nil {
-		f.footer.Objects[0] = f.nameScroll
+	f.updateTypeRow()
+}
+
+// updateTypeRow shows the kind toggles and the file type select, the ones the dialog has,
+// as a row over the file name and the buttons: [kinds][type].
+func (f *fileDialog) updateTypeRow() {
+	if f.footer == nil {
+		return // made with the footer
+	}
+	var parts []fyne.CanvasObject
+	if len(f.fileKinds.buttons) > 0 {
+		kinds := make([]fyne.CanvasObject, len(f.fileKinds.buttons))
+		for i, b := range f.fileKinds.buttons {
+			kinds[i] = b
+		}
+		parts = append(parts, container.NewHBox(kinds...))
+	}
+	if f.fileType != nil {
+		parts = append(parts, f.fileType)
+	}
+	if len(parts) == 0 {
+		f.typeRow = nil
+		f.footer.Layout = layout.NewBorderLayout(nil, nil, nil, f.actions)
+		f.footer.Objects = []fyne.CanvasObject{f.nameScroll, f.actions}
 	} else {
-		f.footer.Objects[0] = container.NewGridWithColumns(2, f.nameScroll, f.fileType)
+		if len(parts) == 2 { // the kinds as wide as they are, the select the rest; on a phone over it
+			f.typeRow = container.New(&kindsTypeLayout{narrow: f.narrow}, parts...)
+		} else {
+			f.typeRow = container.NewStack(parts[0])
+		}
+		f.footer.Layout = layout.NewBorderLayout(f.typeRow, nil, nil, f.actions)
+		f.footer.Objects = []fyne.CanvasObject{f.nameScroll, f.actions, f.typeRow}
 	}
 	f.footer.Refresh()
 }

@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/lang"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
 
@@ -105,7 +105,7 @@ type fileKinds struct {
 	done    chan struct{} // closed when the dialog's classifying ends
 }
 
-// updateKinds shows the kind toggles above the files if the dialog has kinds.
+// updateKinds makes the kind toggles if the dialog has kinds.
 func (f *fileDialog) updateKinds() {
 	f.stopClassifying()
 	f.fileKinds.buttons = nil
@@ -114,15 +114,11 @@ func (f *fileDialog) updateKinds() {
 		f.fileKinds.known = map[string]string{}
 	}
 	if len(f.file.kinds) == 0 {
-		f.filesArea.Objects[0] = f.filesScroll
-		if f.files != nil {
-			f.filesArea.Refresh()
-		}
+		f.updateTypeRow()
 		return
 	}
 
 	names := append(append([]string{}, f.file.kinds...), "")
-	row := container.NewGridWithColumns(len(names))
 	for _, kind := range names {
 		kind := kind
 		label := kind
@@ -134,13 +130,9 @@ func (f *fileDialog) updateKinds() {
 			f.syncFilterToKind()
 		})
 		f.fileKinds.buttons = append(f.fileKinds.buttons, b)
-		row.Add(b)
 	}
 	f.styleKindButtons()
-	f.filesArea.Objects[0] = container.NewBorder(container.NewHScroll(row), nil, nil, nil, f.filesScroll)
-	if f.files != nil {
-		f.filesArea.Refresh()
-	}
+	f.updateTypeRow()
 }
 
 // styleKindButtons marks the toggle of the kind shown.
@@ -152,7 +144,7 @@ func (f *fileDialog) styleKindButtons() {
 			b.Importance = widget.HighImportance
 			fyne.SetAccessibleLabel(b, label+", "+lang.L("shown"))
 		} else {
-			b.Importance = widget.MediumImportance
+			b.Importance = widget.LowImportance
 			fyne.SetAccessibleLabel(b, label)
 		}
 		b.Refresh()
@@ -347,4 +339,44 @@ func (f *fileDialog) stopClassifying() {
 		f.fileKinds.done = nil
 		f.fileKinds.queue = nil
 	}
+}
+
+// narrowWidth is the width of a window under which the kind toggles go over the file type select.
+const narrowWidth = 600
+
+// narrow reports whether the dialog's window is a phone's or as narrow.
+func (f *fileDialog) narrow() bool {
+	w := f.file.parent.Canvas().Size().Width
+	return w > 0 && w < narrowWidth
+}
+
+// kindsTypeLayout sets the kind toggles before the file type select, or over it when narrow.
+type kindsTypeLayout struct {
+	narrow func() bool
+}
+
+func (l *kindsTypeLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	kinds, types := objects[0], objects[1]
+	km, tm := kinds.MinSize(), types.MinSize()
+	pad := theme.Padding()
+	if l.narrow() {
+		kinds.Resize(fyne.NewSize(size.Width, km.Height))
+		kinds.Move(fyne.NewPos(0, 0))
+		types.Resize(fyne.NewSize(size.Width, tm.Height))
+		types.Move(fyne.NewPos(0, km.Height+pad))
+		return
+	}
+	h := max(km.Height, tm.Height)
+	kinds.Resize(fyne.NewSize(km.Width, h))
+	kinds.Move(fyne.NewPos(0, 0))
+	types.Resize(fyne.NewSize(size.Width-km.Width-pad, h))
+	types.Move(fyne.NewPos(km.Width+pad, (h-tm.Height)/2))
+}
+
+func (l *kindsTypeLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
+	km, tm := objects[0].MinSize(), objects[1].MinSize()
+	if l.narrow() {
+		return fyne.NewSize(max(km.Width, tm.Width), km.Height+theme.Padding()+tm.Height)
+	}
+	return fyne.NewSize(km.Width+theme.Padding()+tm.Width, max(km.Height, tm.Height))
 }

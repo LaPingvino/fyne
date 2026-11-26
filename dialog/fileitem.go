@@ -147,6 +147,8 @@ type fileItemRenderer struct {
 
 	badge        *canvas.Rectangle
 	kind, format *canvas.Text
+
+	showBadge, showFormat bool
 }
 
 func (s *fileItemRenderer) Layout(size fyne.Size) {
@@ -167,7 +169,7 @@ func (s *fileItemRenderer) Layout(size fyne.Size) {
 		s.badge.Resize(kindSize.AddWidthHeight(pad*2, 0))
 		s.badge.Move(fyne.NewPos((size.Width-kindSize.Width)/2-pad, iconSize-kindSize.Height))
 		s.kind.Move(s.badge.Position().AddXY(pad, 0))
-		s.format.Hide()
+		s.showBadge, s.showFormat = s.item.kind != "", false
 	} else {
 		s.icon.Resize(fyne.NewSquareSize(iconSizeInline))
 		s.icon.Move(fyne.NewPos(theme.Padding(), (size.Height-iconSizeInline)/2))
@@ -180,27 +182,32 @@ func (s *fileItemRenderer) Layout(size fyne.Size) {
 		s.text.Resize(fyne.NewSize(size.Width, textMin.Height))
 		s.text.Move(fyne.NewPos(iconSizeInline, (size.Height-textMin.Height)/2))
 
-		// the kind and format at the row's end
+		// the kind and format at the row's end, in columns: the formats as wide as the widest
+		// usual one, the badges' right edges in line; where the name would have too little
+		// room (a phone), the format goes, then the badge
 		pad := theme.Padding()
 		formatSize := s.format.MinSize()
-		s.format.Move(fyne.NewPos(size.Width-formatSize.Width-pad, (size.Height-formatSize.Height)/2))
+		column := max(formatSize.Width, fyne.MeasureText("FOUNTAIN", s.format.TextSize, s.format.TextStyle).Width)
 		kindSize := s.kind.MinSize()
+		room := func(right float32) bool { return right-kindSize.Width-pad*3-iconSizeInline >= size.Width*0.45 }
+		right := size.Width - column - pad*2
+		showFormat := room(right)
+		if !showFormat {
+			right = size.Width - pad
+		}
+		s.showBadge = s.item.kind != "" && room(right)
+		s.showFormat = s.showBadge && showFormat
+		s.format.Move(fyne.NewPos(size.Width-column-pad, (size.Height-formatSize.Height)/2))
 		s.badge.Resize(kindSize.AddWidthHeight(pad*2, 0))
-		s.badge.Move(fyne.NewPos(s.format.Position().X-kindSize.Width-pad*3, (size.Height-kindSize.Height)/2))
+		s.badge.Move(fyne.NewPos(right-kindSize.Width-pad*2, (size.Height-kindSize.Height)/2))
 		s.kind.Move(s.badge.Position().AddXY(pad, 0))
-		s.format.Show()
-		if s.item.kind != "" {
+		if s.showBadge {
 			s.text.Resize(fyne.NewSize(s.badge.Position().X-iconSizeInline, textMin.Height))
 		}
 	}
-	if s.item.kind == "" {
-		s.badge.Hide()
-		s.kind.Hide()
-		s.format.Hide()
-	} else {
-		s.badge.Show()
-		s.kind.Show()
-	}
+	s.badge.Hidden = !s.showBadge
+	s.kind.Hidden = !s.showBadge
+	s.format.Hidden = !s.showFormat
 }
 
 func (s *fileItemRenderer) MinSize() fyne.Size {
