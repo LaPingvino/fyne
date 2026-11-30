@@ -993,15 +993,44 @@ func (w *window) triggerMainMenuShortcut(sh fyne.Shortcut) bool {
 	return false
 }
 
+// contextOwner is the window whose GL context RunWithContext has made
+// current, nil outside it. Like RunWithContext it is only used on the main
+// goroutine.
+var contextOwner *window
+
+// makeContextCurrent and detachContext are what RunWithContext does to the
+// GL context; tests watch them.
+var (
+	makeContextCurrent = func(w *window) { w.view().MakeContextCurrent() }
+	detachContext      = func(w *window) { w.DetachCurrentContext() }
+)
+
+// RunWithContext runs f with the window's GL context current. Calls nest:
+// a RunWithContext inside f (SetContent during a resize's layout does one)
+// leaves the context as it found it, so the outer f keeps drawing - before,
+// the inner call detached it and the outer's next GL call had no context
+// (in the browser: "call of Value.Call on null").
 func (w *window) RunWithContext(f func()) {
 	if w.isClosing() {
 		return
 	}
-	w.view().MakeContextCurrent()
+	outer := contextOwner
+	if outer == w {
+		f()
+		return
+	}
+	makeContextCurrent(w)
+	contextOwner = w
+	defer func() {
+		contextOwner = outer
+		if outer != nil && !outer.isClosing() {
+			makeContextCurrent(outer)
+			return
+		}
+		detachContext(w)
+	}()
 
 	f()
-
-	w.DetachCurrentContext()
 }
 
 func (*window) Context() any {
