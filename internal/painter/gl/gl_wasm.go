@@ -65,6 +65,7 @@ var (
 )
 
 func (p *painter) Init() {
+	p.forgetGLObjects() // Init runs again when the browser gives a lost context back
 	p.ctx = &xjsContext{}
 	p.maxTextureSize = p.ctx.GetInteger(maxTextureSizeParam)
 	gl.Disable(gl.DEPTH_TEST)

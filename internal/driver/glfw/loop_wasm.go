@@ -5,12 +5,11 @@ package glfw
 import (
 	"fyne.io/fyne/v2"
 
-	"github.com/fyne-io/gl-js"
 	"github.com/fyne-io/glfw-js"
 )
 
 func (d *gLDriver) initGLFW() {
-	err := glfw.Init(gl.ContextWatcher)
+	err := glfw.Init(contextWatcher())
 	if err != nil {
 		fyne.LogError("failed to initialise GLFW", err)
 		return

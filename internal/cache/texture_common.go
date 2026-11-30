@@ -85,6 +85,25 @@ func DeleteTextTexturesFor(canvas fyne.Canvas) {
 	})
 }
 
+// ForgetTexturesFor drops every texture of the given canvas from the cache,
+// text runs too, without freeing them: for a GL context that is gone, whose
+// textures went with it (a browser restoring a lost WebGL context). The
+// objects get new textures when they are next painted.
+func ForgetTexturesFor(canvas fyne.Canvas) {
+	textTextures.Range(func(key FontCacheEntry, tinfo *textureInfo) bool {
+		if tinfo.canvas == canvas {
+			textTextures.Delete(key)
+		}
+		return true
+	})
+	objectTextures.Range(func(obj fyne.CanvasObject, tinfo *textureInfo) bool {
+		if tinfo.canvas == canvas {
+			objectTextures.Delete(obj)
+		}
+		return true
+	})
+}
+
 // SetTextTexture sets cached texture for a text run.
 func SetTextTexture(ent FontCacheEntry, texture TextureType, canvas fyne.Canvas, free func()) {
 	tinfo := prepareTexture(texture, canvas, free)

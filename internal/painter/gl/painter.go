@@ -63,6 +63,18 @@ type painter struct {
 // Declare conformity to Painter interface
 var _ Painter = (*painter)(nil)
 
+// forgetGLObjects drops the programs and textures the painter keeps of its
+// GL context, without deleting them: when the context they lived in is gone
+// (a browser restoring a lost WebGL context), they went with it, and Init
+// makes them again in the new one.
+func (p *painter) forgetGLObjects() {
+	p.programs = nil
+	p.shaderPrograms = nil
+	p.blurKernel = blurKernel{}
+	p.blurSnap = blurSnap{}
+	p.clippedTextTextures = nil
+}
+
 func (p *painter) Clear() {
 	r, g, b, a := theme.Color(theme.ColorNameBackground).RGBA()
 	p.ctx.ClearColor(float32(r)/max16bit, float32(g)/max16bit, float32(b)/max16bit, float32(a)/max16bit)
