@@ -1103,3 +1103,59 @@ func TestFileKindsSelectBeforeShow(t *testing.T) {
 	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
 	f.Hide()
 }
+
+func TestFileKindsOf(t *testing.T) {
+	queue := classifyOnTest(t)
+	win := test.NewTempWindow(t, widget.NewLabel("Content"))
+	release := make(chan struct{})
+	f := NewFileOpen(func(fyne.URIReadCloser, error) {}, win)
+	f.SetFilters([]NamedFilter{
+		{Name: "All pictures", Filter: storage.NewExtensionFileFilter([]string{".png", ".jpg", ".txt"}), Kind: "Picture"},
+		{Name: "Drawn", Filter: storage.NewExtensionFileFilter([]string{".png"}), Kind: "Drawn"}, // no toggle of its own
+		{Name: "Text", Filter: storage.NewExtensionFileFilter([]string{".txt"}), Kind: "Text"},
+	})
+	f.SetFileKindsOf([]string{"Picture", "Text"}, func(u fyne.URI) FileKind {
+		switch u.Extension() {
+		case ".png":
+			return FileKind{Kinds: []string{"Picture", "Drawn"}, Badge: "Drawn"}
+		case ".jpg":
+			return FileKind{Kinds: []string{"Picture"}, Badge: "Picture"}
+		case ".txt": // read slowly: until then a picture or a text
+			<-release
+			return FileKind{Kinds: []string{"Text"}, Badge: "Text"}
+		}
+		return FileKind{}
+	}, func(u fyne.URI) []string {
+		if u.Extension() == ".txt" {
+			return []string{"Picture", "Text"}
+		}
+		return nil
+	})
+	f.Show()
+	f.dialog.setLocation(testDataLister(t))
+	// not known yet: a .txt under both its kinds, the pictures under none
+	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
+	for deadline := time.After(2 * time.Second); len(f.dialog.fileKinds.known) < 12; {
+		select {
+		case fn := <-queue:
+			fn()
+		case <-deadline:
+			t.Fatal("pictures not classified")
+		}
+	}
+	assert.Equal(t, map[string]int{".png": 11, ".jpg": 1, ".txt": 2}, countFiles(f))
+	close(release)
+	waitForKinds(t, f, queue)
+	assert.Equal(t, map[string]int{".png": 11, ".jpg": 1}, countFiles(f)) // the texts known: gone
+
+	f.dialog.fileType.SetSelected("Drawn") // a kind of a filter's own: the filter's files of it
+	assert.Equal(t, "Drawn", f.kind)
+	assert.Equal(t, map[string]int{".png": 11}, countFiles(f))
+	assert.Equal(t, "Drawn", f.dialog.kindOf(f.dialog.data[len(f.dialog.data)-1]))
+	for _, b := range f.dialog.fileKinds.buttons {
+		assert.NotEqual(t, widget.HighImportance, b.Importance)
+	}
+	f.dialog.fileType.SetSelected("Text")
+	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
+	f.Hide()
+}

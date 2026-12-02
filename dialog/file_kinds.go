@@ -33,16 +33,51 @@ var classifiedDo = fyne.Do
 //
 // Since: 2.9
 func (f *FileDialog) SetFileKinds(kinds []string, classify func(fyne.URI) string) {
+	var of func(fyne.URI) FileKind
+	if classify != nil {
+		of = func(u fyne.URI) FileKind {
+			kind := strings.TrimSpace(classify(u))
+			if kind == "" {
+				return FileKind{}
+			}
+			return FileKind{Kinds: []string{kind}, Badge: kind}
+		}
+	}
+	f.SetFileKindsOf(kinds, of, nil)
+}
+
+// FileKind is what the classify function of SetFileKindsOf tells of a file.
+//
+// Since: 2.9
+type FileKind struct {
+	// Kinds are the kinds the file is shown under: of the dialog's kinds, as many as it is
+	// (a PDF a screenplay and a novel could be), and any kind a named filter's Kind names
+	// that has no toggle of its own (a kind within a kind, such as scans among screenplays).
+	Kinds []string
+	// Badge is the word on the file, such as its kind, or "" for none.
+	Badge string
+}
+
+// SetFileKindsOf is SetFileKinds for files that can be of more than one kind, or of a
+// kind only a named filter shows, with a badge of their own: classify tells the kinds a
+// file is shown under and its badge. Until it has, a file is shown under the kinds
+// unknown gives (none if unknown is nil, as with SetFileKinds: only under "Everything");
+// unknown is called while the files are listed, so it must not look inside them.
+//
+// Since: 2.9
+func (f *FileDialog) SetFileKindsOf(kinds []string, classify func(fyne.URI) FileKind, unknown func(fyne.URI) []string) {
 	if f.isDirectory() {
 		fyne.LogError("Cannot set file kinds for a folder dialog", nil)
 		return
 	}
 	f.kinds = nil
 	f.classify = nil
+	f.unknownKinds = nil
 	f.kind = ""
 	if len(kinds) > 0 && classify != nil {
 		f.kinds = append([]string{}, kinds...)
 		f.classify = classify
+		f.unknownKinds = unknown
 		f.kind = kinds[0]
 	}
 	if f.dialog != nil {
@@ -95,11 +130,11 @@ func containsString(list []string, s string) bool {
 // fileKinds is the state of a dialog's kind toggles and the files it has classified.
 type fileKinds struct {
 	buttons []*widget.Button
-	known   map[string]string // kind by URI
-	pending map[string]bool   // URIs being classified
+	known   map[string]FileKind // by URI
+	pending map[string]bool     // URIs being classified
 
 	mu      sync.Mutex
-	results map[string]string // classified, not yet shown
+	results map[string]FileKind // classified, not yet shown
 	flush   *time.Timer
 	queue   chan fyne.URI
 	done    chan struct{} // closed when the dialog's classifying ends
@@ -111,7 +146,7 @@ func (f *fileDialog) updateKinds() {
 	f.fileKinds.buttons = nil
 	f.fileKinds.pending = map[string]bool{}
 	if f.fileKinds.known == nil {
-		f.fileKinds.known = map[string]string{}
+		f.fileKinds.known = map[string]FileKind{}
 	}
 	if len(f.file.kinds) == 0 {
 		f.updateTypeRow()
@@ -205,11 +240,23 @@ func (f *fileDialog) ofKind(listing []fyne.URI) []fyne.URI {
 	for i, u := range listing {
 		if _, dir := u.(fyne.ListableURI); dir || (i == 0 && f.dir != nil && len(u.Path()) < len(f.dir.Path())) {
 			out = append(out, u)
-		} else if f.fileKinds.known[u.String()] == f.file.kind {
+		} else if containsString(f.kindsOf(u), f.file.kind) {
 			out = append(out, u)
 		}
 	}
 	return out
+}
+
+// kindsOf are the kinds a file is shown under: the ones it is classified as, or until
+// then the ones it may be (SetFileKindsOf's unknown).
+func (f *fileDialog) kindsOf(u fyne.URI) []string {
+	if kind, ok := f.fileKinds.known[u.String()]; ok {
+		return kind.Kinds
+	}
+	if f.file.unknownKinds != nil {
+		return f.file.unknownKinds(u)
+	}
+	return nil
 }
 
 // applyKind shows the files of the kind shown, keeping the file selected.
@@ -236,14 +283,14 @@ func (f *fileDialog) applyKind() {
 	f.files.Refresh()
 }
 
-// kindOf is the kind badge of a file: its kind, "checking…" until it is known,
+// kindOf is the kind badge of a file: its badge, "checking…" until its kind is known,
 // or "" if the dialog has no kinds.
 func (f *fileDialog) kindOf(u fyne.URI) string {
 	if len(f.file.kinds) == 0 {
 		return ""
 	}
 	if kind, ok := f.fileKinds.known[u.String()]; ok {
-		return kind
+		return kind.Badge
 	}
 	if f.fileKinds.pending[u.String()] {
 		return lang.L("checking…")
@@ -291,7 +338,7 @@ func (f *fileDialog) classifyFiles(listing []fyne.URI) {
 	}()
 }
 
-func (f *fileDialog) classifyWorker(queue <-chan fyne.URI, done <-chan struct{}, classify func(fyne.URI) string) {
+func (f *fileDialog) classifyWorker(queue <-chan fyne.URI, done <-chan struct{}, classify func(fyne.URI) FileKind) {
 	for {
 		var u fyne.URI
 		select {
@@ -299,11 +346,11 @@ func (f *fileDialog) classifyWorker(queue <-chan fyne.URI, done <-chan struct{},
 		case <-done:
 			return
 		}
-		kind := strings.TrimSpace(classify(u))
+		kind := classify(u)
 		k := &f.fileKinds
 		k.mu.Lock()
 		if k.results == nil {
-			k.results = map[string]string{}
+			k.results = map[string]FileKind{}
 		}
 		k.results[u.String()] = kind
 		if k.flush == nil {

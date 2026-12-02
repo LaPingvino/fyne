@@ -113,7 +113,8 @@ type FileDialog struct {
 	filters                  []NamedFilter
 	filterIndex              int
 	kinds                    []string
-	classify                 func(fyne.URI) string
+	classify                 func(fyne.URI) FileKind
+	unknownKinds             func(fyne.URI) []string
 	kind                     string
 	save                     bool
 	// this will be applied to dialog.dir when it's loaded
