@@ -1159,3 +1159,20 @@ func TestFileKindsOf(t *testing.T) {
 	assert.Equal(t, map[string]int{".txt": 2}, countFiles(f))
 	f.Hide()
 }
+
+func TestFileKindLabels(t *testing.T) {
+	win := test.NewTempWindow(t, widget.NewLabel("Content"))
+	f := NewFileOpen(func(fyne.URIReadCloser, error) {}, win)
+	f.SetFilters([]NamedFilter{{Name: "Text", Filter: storage.NewExtensionFileFilter([]string{".txt"}), Kind: "Text"}})
+	f.SetFileKinds([]string{"Picture", "Text"}, func(fyne.URI) string { return "" })
+	f.SetFileKindLabels(func(kind string) string { return map[string]string{"Picture": "Afbeelding", "Text": "Tekst"}[kind] })
+	f.Show()
+	buttons := f.dialog.fileKinds.buttons
+	assert.Equal(t, "Afbeelding", buttons[0].Text)
+	assert.Equal(t, "Tekst", buttons[1].Text)
+	assert.Equal(t, "Everything", buttons[2].Text)
+	test.Tap(buttons[1]) // the kind is still its own: its filter follows
+	assert.Equal(t, "Text", f.kind)
+	assert.Equal(t, "Text", f.dialog.fileType.Selected)
+	f.Hide()
+}

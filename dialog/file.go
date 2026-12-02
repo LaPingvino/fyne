@@ -115,6 +115,7 @@ type FileDialog struct {
 	kinds                    []string
 	classify                 func(fyne.URI) FileKind
 	unknownKinds             func(fyne.URI) []string
+	kindLabel                func(string) string
 	kind                     string
 	save                     bool
 	// this will be applied to dialog.dir when it's loaded

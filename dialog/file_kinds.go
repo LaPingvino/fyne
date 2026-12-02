@@ -86,6 +86,19 @@ func (f *FileDialog) SetFileKindsOf(kinds []string, classify func(fyne.URI) File
 	}
 }
 
+// SetFileKindLabels names the kind toggles: label gives the name shown for a kind
+// (such as its translation), the kinds themselves staying what classify and the
+// named filters' Kind say. Without it a toggle shows its kind as it is.
+//
+// Since: 2.9
+func (f *FileDialog) SetFileKindLabels(label func(kind string) string) {
+	f.kindLabel = label
+	if f.dialog != nil {
+		f.dialog.updateKinds()
+		f.dialog.refreshDir(f.dialog.dir)
+	}
+}
+
 // SelectFileKind shows the files of one of the kinds set with SetFileKinds,
 // or every file if kind is "".
 //
@@ -157,6 +170,9 @@ func (f *fileDialog) updateKinds() {
 	for _, kind := range names {
 		kind := kind
 		label := kind
+		if f.file.kindLabel != nil && kind != "" {
+			label = f.file.kindLabel(kind)
+		}
 		if kind == "" {
 			label = lang.L("Everything")
 		}
