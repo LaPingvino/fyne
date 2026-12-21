@@ -4,6 +4,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/internal"
+	"fyne.io/fyne/v2/internal/cache"
 	"fyne.io/fyne/v2/internal/widget"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
@@ -238,6 +239,37 @@ func (m *Menu) activateItem(item *menuItem) {
 	if m.activeItem.child != nil {
 		m.Refresh()
 	}
+	m.scrollToActive()
+}
+
+// scrollToActive scrolls a menu that is clamped to the canvas, and so scrolls,
+// just far enough for its active item to be seen. Without it, the keyboard
+// could activate items below the visible part (a long menu's Quit, say)
+// without ever showing them.
+func (m *Menu) scrollToActive() {
+	if m.activeItem == nil {
+		return
+	}
+	r, ok := cache.Renderer(m.super()).(*menuRenderer)
+	if !ok || r.scroll == nil {
+		return
+	}
+	view := r.scroll.Size().Height
+	if view <= 0 {
+		return
+	}
+	top := m.activeItem.Position().Y
+	bottom := top + m.activeItem.Size().Height
+	offset := r.scroll.Offset
+	switch {
+	case top < offset.Y:
+		offset.Y = top
+	case bottom > offset.Y+view:
+		offset.Y = bottom - view
+	default:
+		return
+	}
+	r.scroll.ScrollToOffset(offset)
 }
 
 func (m *Menu) setMenu(menu *fyne.Menu) {

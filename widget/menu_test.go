@@ -148,6 +148,42 @@ func TestMenu_SubmenuTallerThanCanvasScrolls(t *testing.T) {
 	assert.LessOrEqual(t, d.AbsolutePositionForObject(last).Y+last.Size().Height, areaSize.Height)
 }
 
+func TestMenu_KeyboardKeepsActiveItemInView(t *testing.T) {
+	w := test.NewTempWindow(t, widget.NewLabel(""))
+	w.SetPadded(false)
+	w.Resize(fyne.NewSize(200, 300))
+	c := w.Canvas()
+	d := fyne.CurrentApp().Driver()
+
+	items := make([]*fyne.MenuItem, 50)
+	for i := range items {
+		items[i] = fyne.NewMenuItem(fmt.Sprintf("Item %d", i), nil)
+	}
+	m := widget.NewPopUpMenu(fyne.NewMenu("", items...), c)
+	m.ShowAtPosition(fyne.NewPos(0, 0))
+	_, areaSize := c.InteractiveArea()
+	require.Greater(t, m.Menu.MinSize().Height, areaSize.Height, "the menu must not fit the canvas")
+
+	inView := func(o fyne.CanvasObject) bool {
+		y := d.AbsolutePositionForObject(o).Y
+		return y >= 0 && y+o.Size().Height <= areaSize.Height
+	}
+	first, last := m.Menu.Items[0], m.Menu.Items[len(m.Menu.Items)-1]
+	require.False(t, inView(last), "the last item starts below the canvas")
+
+	// Up with nothing active activates the last item, which must come into view
+	m.Menu.ActivatePrevious()
+	assert.True(t, inView(last), "the last item is scrolled into view")
+	assert.False(t, inView(first), "the view moved down to it")
+
+	// walking back up brings the first item into view again
+	for range len(m.Menu.Items) - 1 {
+		m.Menu.ActivatePrevious()
+	}
+	assert.True(t, inView(first), "the first item is scrolled back into view")
+	assert.False(t, inView(last))
+}
+
 func TestMenu_ResizeBelowMinSizeGrowsBack(t *testing.T) {
 	test.NewTempApp(t)
 
