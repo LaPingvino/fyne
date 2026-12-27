@@ -1,4 +1,4 @@
-//go:build !wasm && !test_web_driver
+//go:build !wasm && !test_web_driver && !plan9 && !gdi
 
 package glfw
 
@@ -86,9 +86,10 @@ func (d *gLDriver) runSystray(m *fyne.Menu) {
 		}
 
 		if m != nil {
-			// it must be refreshed after init, so an earlier call would have been ineffective
+			// it must be refreshed after init, so an earlier call would have been ineffective;
+			// with the menu set last, which may be another by now
 			runOnMain(func() {
-				d.refreshSystray(m)
+				d.refreshSystray(d.systrayMenu)
 			})
 		}
 	}, func() {
