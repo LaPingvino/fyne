@@ -1,4 +1,4 @@
-//go:build !wasm && !test_web_driver
+//go:build !wasm && !test_web_driver && !plan9 && !gdi
 
 package glfw
 

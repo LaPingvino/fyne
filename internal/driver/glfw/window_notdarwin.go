@@ -1,4 +1,4 @@
-//go:build !darwin
+//go:build !darwin && !plan9 && !gdi
 
 package glfw
 

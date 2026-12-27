@@ -10,6 +10,7 @@ const (
 	Linux      = "linux"
 	NetBSD     = "netbsd"
 	OpenBSD    = "openbsd"
+	Plan9      = "plan9"
 	Windows    = "windows"
 )
 

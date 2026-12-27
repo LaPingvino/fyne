@@ -4,7 +4,6 @@ import (
 	"image"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/internal/driver"
 	"fyne.io/fyne/v2/internal/scale"
 )
@@ -33,34 +32,7 @@ func (*Painter) Paint(c fyne.Canvas) image.Image {
 			scale.ToScreenCoordinate(c, w),
 			scale.ToScreenCoordinate(c, h),
 		)
-		switch o := obj.(type) {
-		case *canvas.Image:
-			drawImage(c, o, pos, base, clip)
-		case *canvas.Text:
-			drawText(c, o, pos, base, clip)
-		case gradient:
-			drawGradient(c, o, pos, base, clip)
-		case *canvas.Circle:
-			drawCircle(c, o, pos, base, clip)
-		case *canvas.Line:
-			drawLine(c, o, pos, base, clip)
-		case *canvas.RegularPolygon:
-			drawPolygon(c, o, pos, base, clip)
-		case *canvas.ArbitraryPolygon:
-			drawArbitraryPolygon(c, o, pos, base, clip)
-		case *canvas.Raster:
-			drawRaster(c, o, pos, base, clip)
-		case *canvas.Rectangle:
-			drawRectangle(c, o, pos, base, clip)
-		case *canvas.Blur:
-			drawBlur(c, o, pos, base, clip)
-		case *canvas.Arc:
-			drawArc(c, o, pos, base, clip)
-		case *canvas.BezierCurve:
-			drawBezierCurve(c, o, pos, base, clip)
-		case *canvas.Ellipse:
-			drawEllipse(c, o, pos, base, clip)
-		}
+		paintObject(c, obj, pos, base, clip)
 
 		return false
 	}

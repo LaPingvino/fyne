@@ -1,4 +1,4 @@
-//go:build tamago || noos
+//go:build tamago || (noos && !windows) || plan9
 
 package dialog
 

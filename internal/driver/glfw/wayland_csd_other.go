@@ -1,4 +1,4 @@
-//go:build (!linux || (x11 && !wayland) || (!x11 && wayland)) && !wasm && !test_web_driver
+//go:build (!linux || (x11 && !wayland) || (!x11 && wayland)) && !wasm && !test_web_driver && !plan9 && !gdi
 
 package glfw
 

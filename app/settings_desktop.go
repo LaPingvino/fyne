@@ -5,10 +5,12 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/fsnotify/fsnotify"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/internal/goos"
 	"fyne.io/fyne/v2/internal/repository"
 )
 
@@ -34,6 +36,11 @@ func ensureDirExists(dir string) {
 }
 
 func watchFile(path string, callback func()) *fsnotify.Watcher {
+	if runtime.GOOS == goos.Plan9 {
+		ensureDirExists(filepath.Dir(path))
+		return nil // fsnotify does not support it, and nothing else would change the file
+	}
+
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
 		fyne.LogError("Failed to watch settings file:", err)
@@ -67,7 +74,9 @@ func watchFile(path string, callback func()) *fsnotify.Watcher {
 }
 
 func (s *settings) watchSettings() {
-	s.watcher = watchFile(s.schema.StoragePath(), s.fileChanged)
+	if watcher := watchFile(s.schema.StoragePath(), s.fileChanged); watcher != nil { // a nil one in s.watcher would not be nil
+		s.watcher = watcher
+	}
 
 	if s.explicitThemeVariantName() == "" {
 		a := fyne.CurrentApp()

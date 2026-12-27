@@ -1,4 +1,4 @@
-//go:build !(windows || darwin || linux || openbsd || freebsd)
+//go:build !plan9 && !gdi && !(windows || darwin || linux || openbsd || freebsd)
 
 package gl
 

@@ -1,4 +1,4 @@
-//go:build (gles || arm || arm64) && !android && !ios && !mobile && !darwin && !wasm && !test_web_driver
+//go:build !plan9 && !gdi && (gles || arm || arm64) && !android && !ios && !mobile && !darwin && !wasm && !test_web_driver
 
 package gl
 

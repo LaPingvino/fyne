@@ -24,6 +24,9 @@ func (w *window) setDarkMode() {
 		}
 		dwm := syscall.NewLazyDLL("dwmapi.dll")
 		setAtt := dwm.NewProc("DwmSetWindowAttribute")
+		if setAtt.Find() != nil {
+			return // no desktop composition here
+		}
 		ret, _, err := setAtt.Call(uintptr(unsafe.Pointer(hwnd)), // window handle
 			20,                                // DWMWA_USE_IMMERSIVE_DARK_MODE
 			uintptr(unsafe.Pointer(&winBool)), // on or off

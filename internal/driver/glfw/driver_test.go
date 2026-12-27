@@ -1,4 +1,4 @@
-//go:build !no_glfw && !mobile
+//go:build !no_glfw && !mobile && !plan9 && !gdi
 
 package glfw
 
