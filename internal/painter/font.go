@@ -697,12 +697,32 @@ func (d *dynamicFontMap) ResolveFace(r rune) *font.Face {
 
 	toAdd := lookupRuneFont(r, d.family, font.Aspect{})
 	if toAdd != nil {
-		d.addFace(toAdd)
-		return toAdd
+		if _, ok := toAdd.NominalGlyph(r); ok {
+			d.addFace(toAdd)
+			return toAdd
+		}
 	}
 
+	// No font of the system has it, or there are none to look in (Plan 9,
+	// ReactOS, a small container): the bundled monospace font knows many
+	// more symbols than the others. It is not added to the faces, where it
+	// would come before the system's fonts for the characters after this one.
+	if last := lastFace(); last != nil {
+		if _, ok := last.NominalGlyph(r); ok {
+			return last
+		}
+	}
+
+	if toAdd != nil {
+		return toAdd
+	}
 	return d.faces[0]
 }
+
+// lastFace is the font to look in when no other has a character.
+var lastFace = sync.OnceValue(func() *font.Face {
+	return loadMeasureFont(theme.DefaultTextMonospaceFont())
+})
 
 func (d *dynamicFontMap) addFace(f *font.Face) {
 	d.faces = append(d.faces, f)

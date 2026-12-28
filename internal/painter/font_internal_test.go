@@ -3,6 +3,8 @@
 package painter
 
 import (
+	"os"
+	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
@@ -499,4 +501,44 @@ func TestClearFontCacheLetsFontsGo(t *testing.T) {
 		}
 	}
 	t.Error("the font shaped before the cache was cleared is still held")
+}
+
+// TestSymbolsWithoutSystemFonts: the symbols an interface draws with are
+// found in the bundled fonts, in every style and with a font of one's own
+// (tests look in no system font). They showed as empty boxes on Plan 9 and
+// ReactOS.
+func TestSymbolsWithoutSystemFonts(t *testing.T) {
+	own := fyne.NewStaticResource("own.ttf", theme.DefaultTextFont().Content())
+	fonts := map[string]shaping.Fontmap{"own": CachedFontFace(fyne.TextStyle{}, own, nil).Fonts}
+	for name, style := range map[string]fyne.TextStyle{
+		"plain": {}, "bold": {Bold: true}, "italic": {Italic: true}, "bold italic": {Bold: true, Italic: true}, "mono": {Monospace: true}, "symbol": {Symbol: true},
+	} {
+		fonts[name] = CachedFontFace(style, nil, nil).Fonts
+	}
+	for name, f := range fonts {
+		for _, r := range "\u25be\u25b8\u25b4\u25c2\u25b6\u22ef\u2022\u2192\u2190\u2713\u00d7\u2026" {
+			if _, ok := f.ResolveFace(r).NominalGlyph(r); !ok {
+				t.Errorf("%s: no glyph for %c (%U)", name, r, r)
+			}
+		}
+	}
+	// a letter of the font's own still comes from it
+	plain := fonts["plain"].(*dynamicFontMap)
+	if plain.ResolveFace('a') != plain.faces[0] {
+		t.Error("the letter a is not from the first font")
+	}
+}
+
+// TestFontFolder: a folder's fonts are used, what is no font passed over,
+// and a folder without any (or none at all) is an error.
+func TestFontFolder(t *testing.T) {
+	dir := t.TempDir()
+	assert.Error(t, loadFontFolders(fontscan.NewFontMap(noopLogger{}), dir, filepath.Join(dir, "none")))
+	assert.NoError(t, os.WriteFile(filepath.Join(dir, "a.ttf"), []byte("not a font"), 0o600))
+	assert.NoError(t, os.WriteFile(filepath.Join(dir, "b.TTF"), theme.DefaultTextMonospaceFont().Content(), 0o600))
+	m := fontscan.NewFontMap(noopLogger{})
+	assert.NoError(t, loadFontFolders(m, dir))
+	m.SetQuery(fontscan.Query{Families: []string{fontscan.SansSerif}})
+	_, ok := m.ResolveFace('\u25be').NominalGlyph('\u25be')
+	assert.True(t, ok)
 }
