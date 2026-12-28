@@ -8,6 +8,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
+	swdriver "fyne.io/fyne/v2/driver/software"
 	"fyne.io/fyne/v2/internal/painter/software"
 	"fyne.io/fyne/v2/test"
 )
@@ -72,7 +73,7 @@ func TestCanvasPainter_DegenerateObjects(t *testing.T) {
 
 	sides := []float32{-20, -0.4, 0, 0.2, 1, 30}
 	positions := []fyne.Position{{}, {X: -15, Y: -15}, {X: 45, Y: 45}, {X: 500, Y: 500}}
-	c := test.NewCanvas().(test.WindowlessCanvas)
+	c := swdriver.NewCanvas()
 	c.SetPadded(false)
 	c.Resize(fyne.NewSize(50, 50))
 	for _, scale := range []float32{1, 1.7} {
