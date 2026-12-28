@@ -47,9 +47,11 @@ func (p atspiPlatform) Update(nodes []a11yNode) {
 
 // toAtspi is a snapshot's object as AT-SPI describes it.
 func toAtspi(n a11yNode) atspi.Node {
-	a := atspi.Node{ID: n.ID, Parent: n.Parent, Children: n.Children, Name: n.Name, Actions: n.Actions,
+	a := atspi.Node{
+		ID: n.ID, Parent: n.Parent, Children: n.Children, Name: n.Name, Actions: n.Actions,
 		Bounds: atspi.Rect{X: n.Bounds.X, Y: n.Bounds.Y, Width: n.Bounds.Width, Height: n.Bounds.Height},
-		States: []atspi.State{atspi.StateShowing, atspi.StateVisible}}
+		States: []atspi.State{atspi.StateShowing, atspi.StateVisible},
+	}
 	if n.Window {
 		a.Role = atspi.RoleFrame
 		a.States = append(a.States, atspi.StateEnabled, atspi.StateSensitive)
@@ -95,8 +97,10 @@ func toAtspi(n a11yNode) atspi.Node {
 		}
 	}
 	if n.Text != nil {
-		a.Text = &atspi.Text{Content: n.Text.Content, Caret: n.Text.Caret,
-			SelectionStart: n.Text.SelectionStart, SelectionEnd: n.Text.SelectionEnd, Lines: n.Text.Lines}
+		a.Text = &atspi.Text{
+			Content: n.Text.Content, Caret: n.Text.Caret,
+			SelectionStart: n.Text.SelectionStart, SelectionEnd: n.Text.SelectionEnd, Lines: n.Text.Lines,
+		}
 	}
 	return a
 }

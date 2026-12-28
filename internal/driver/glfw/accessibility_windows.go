@@ -112,7 +112,8 @@ func winFlags(n a11yNode) int {
 func (winPlatform) Focused(id uint64)                       { C.WinA11yFocus(C.ulonglong(id)) }
 func (winPlatform) WindowActivated(uint64, bool)            {} // the window's own provider tells it
 func (winPlatform) TextInserted(id uint64, _ int, _ string) { C.WinA11yTextChanged(C.ulonglong(id)) }
-func (winPlatform) TextDeleted(id uint64, _ int, _ string)  { C.WinA11yTextChanged(C.ulonglong(id)) }
+
+func (winPlatform) TextDeleted(id uint64, _ int, _ string) { C.WinA11yTextChanged(C.ulonglong(id)) }
 
 // CaretMoved: on Windows the caret is the (empty) selection; braille and
 // screen readers follow it from TextSelectionChanged.

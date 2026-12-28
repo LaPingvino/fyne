@@ -29,8 +29,8 @@ const (
 	//
 	// Since: 2.9
 	AccessibleRoleTextArea AccessibleRole = "textArea"
-	AccessibleRoleTree        AccessibleRole = "tree"
-	AccessibleRoleTreeItem    AccessibleRole = "treeItem"
+	AccessibleRoleTree     AccessibleRole = "tree"
+	AccessibleRoleTreeItem AccessibleRole = "treeItem"
 )
 
 // AccessibleAction names a user-triggered action that an [Accessible] widget

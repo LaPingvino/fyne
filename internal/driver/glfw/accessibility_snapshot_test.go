@@ -14,9 +14,11 @@ type tellings []string
 func (t *tellings) TextInserted(id uint64, offset int, s string) {
 	*t = append(*t, fmt.Sprintf("insert %d %q", offset, s))
 }
+
 func (t *tellings) TextDeleted(id uint64, offset int, s string) {
 	*t = append(*t, fmt.Sprintf("delete %d %q", offset, s))
 }
+
 func (t *tellings) CaretMoved(id uint64, offset int) {
 	*t = append(*t, fmt.Sprintf("caret %d", offset))
 }

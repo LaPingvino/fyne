@@ -146,8 +146,10 @@ func (w *window) updateAccessibility() {
 	}
 	size := w.canvas.Size()
 	focusedWindow := w.view().GetAttrib(glfw.Focused) == glfw.True
-	nodes := []a11yNode{{ID: winID, Window: true, Handle: a11yWindowHandle(w), Active: focusedWindow, Name: w.title,
-		Bounds: a11yRect{Width: int32(scale.ToScreenCoordinate(w.canvas, size.Width)), Height: int32(scale.ToScreenCoordinate(w.canvas, size.Height))}}}
+	nodes := []a11yNode{{
+		ID: winID, Window: true, Handle: a11yWindowHandle(w), Active: focusedWindow, Name: w.title,
+		Bounds: a11yRect{Width: int32(scale.ToScreenCoordinate(w.canvas, size.Width)), Height: int32(scale.ToScreenCoordinate(w.canvas, size.Height))},
+	}}
 	seen := map[uint64]bool{}
 	auto := fyne.AccessibilityAutomatic()
 	guessed := map[fyne.CanvasObject]string{} // names the automatic mode found
@@ -261,8 +263,10 @@ func a11yAllNodes() []a11yNode {
 // a11yNode describes an accessible object.
 func (w *window) a11yNode(obj fyne.CanvasObject, acc fyne.Accessible, id uint64, pos fyne.Position) a11yNode {
 	px := func(v float32) int32 { return int32(scale.ToScreenCoordinate(w.canvas, v)) }
-	n := a11yNode{ID: id, Role: acc.AccessibilityRole(), Name: fyne.AccessibleLabel(obj),
-		Bounds: a11yRect{X: px(pos.X), Y: px(pos.Y), Width: px(obj.Size().Width), Height: px(obj.Size().Height)}}
+	n := a11yNode{
+		ID: id, Role: acc.AccessibilityRole(), Name: fyne.AccessibleLabel(obj),
+		Bounds: a11yRect{X: px(pos.X), Y: px(pos.Y), Width: px(obj.Size().Width), Height: px(obj.Size().Height)},
+	}
 	if s, ok := obj.(fyne.AccessibleStates); ok {
 		for _, st := range s.AccessibilityStates() {
 			if st == fyne.AccessibleStateDisabled {

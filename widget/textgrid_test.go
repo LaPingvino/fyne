@@ -1,11 +1,12 @@
 package widget
 
 import (
-	"fyne.io/fyne/v2/internal/painter"
 	"image/color"
 	"math"
 	"strings"
 	"testing"
+
+	"fyne.io/fyne/v2/internal/painter"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"

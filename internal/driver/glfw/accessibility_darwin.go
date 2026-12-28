@@ -116,7 +116,8 @@ func macFlags(n a11yNode) int {
 func (macPlatform) Focused(id uint64)                       { C.MacA11yFocus(C.ulonglong(id)) }
 func (macPlatform) WindowActivated(uint64, bool)            {} // AppKit tells it of its windows
 func (macPlatform) TextInserted(id uint64, _ int, _ string) { C.MacA11yTextChanged(C.ulonglong(id)) }
-func (macPlatform) TextDeleted(id uint64, _ int, _ string)  { C.MacA11yTextChanged(C.ulonglong(id)) }
+
+func (macPlatform) TextDeleted(id uint64, _ int, _ string) { C.MacA11yTextChanged(C.ulonglong(id)) }
 
 // CaretMoved: the caret is the (empty) selected text range; VoiceOver
 // follows it from the selected text changing.
@@ -128,8 +129,10 @@ func (macPlatform) ForgetWindow(handle uintptr) { C.MacA11yForgetWindow(C.ulongl
 
 //export fyneA11yAction
 func fyneA11yAction(id C.ulonglong, action C.int) {
-	act := [...]fyne.AccessibleAction{fyne.AccessibleActionPress, fyne.AccessibleActionIncrement,
-		fyne.AccessibleActionDecrement, fyne.AccessibleActionShowMenu}
+	act := [...]fyne.AccessibleAction{
+		fyne.AccessibleActionPress, fyne.AccessibleActionIncrement,
+		fyne.AccessibleActionDecrement, fyne.AccessibleActionShowMenu,
+	}
 	if action < 0 || int(action) >= len(act) {
 		return
 	}
