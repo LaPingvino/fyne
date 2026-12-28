@@ -21,6 +21,12 @@ func loadSystemFonts(fm *fontscan.FontMap) error {
 	case goos.Plan9:
 		// where truetypefs(4) looks, and beside it for what it cannot read
 		return loadFontFolders(fm, "/lib/font/ttf", "/lib/font/otf")
+	default:
+		// fontscan looks at no font at all if it has no place to keep its
+		// index: Windows XP and ReactOS have no %LocalAppData%
+		if _, err := os.UserCacheDir(); err != nil {
+			cacheDir = os.TempDir()
+		}
 	}
 
 	return fm.UseSystemFonts(cacheDir)
