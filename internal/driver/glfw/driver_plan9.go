@@ -3,18 +3,39 @@ package glfw
 import (
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
 	"fyne.io/fyne/v2"
 )
 
-// A window of rio's that is full of text and does not scroll blocks what is
-// printed there until its user scrolls on. The program's messages land in the
-// window it covers, so one too many would stop it for good, on its main
-// goroutine as likely as not: have the text scroll.
 func init() {
-	prepareSystem = func() { (*rioWindow)(nil).wctl("scroll") }
+	prepareSystem = messagesToFile
+}
+
+// messagesToFile sends what the program prints to /tmp/NAME.log from here on, if
+// it would land in the window that the program is about to cover: rio paints it
+// over the picture, and once that window is full of text it blocks the program
+// until somebody scrolls. Output that already goes elsewhere stays as it is.
+func messagesToFile() {
+	var file *os.File
+	for fd := 1; fd <= 2; fd++ {
+		if name, err := syscall.Fd2path(fd); err != nil || !strings.HasSuffix(name, "/dev/cons") {
+			continue
+		}
+		if file == nil {
+			var err error
+			name := filepath.Join("/tmp", filepath.Base(os.Args[0])+".log")
+			if file, err = os.Create(name); err != nil {
+				(*rioWindow)(nil).wctl("scroll") // then at least it does not block
+				return
+			}
+			defer file.Close()
+		}
+		_, _ = syscall.Dup(int(file.Fd()), fd)
+	}
 }
 
 func (*gLDriver) initGLFW() {}

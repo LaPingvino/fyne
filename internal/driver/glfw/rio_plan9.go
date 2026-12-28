@@ -24,6 +24,7 @@ const (
 	drawWindow = 1 // image ids on our connection to draw(3)
 	drawBuffer = 2
 	drawOpaque = 3
+	drawFill   = 4
 
 	chanXRGB32 = 0x68081828 // x8r8g8b8 of image(6)
 	chanGrey1  = 0x31       // k1
@@ -127,7 +128,30 @@ func (v *rioWindow) attach() error {
 		return err
 	}
 	v.r = image.Rect(info[4], info[5], info[6], info[7]).Inset(border)
-	return nil
+	return v.keepPicture()
+}
+
+// keepPicture puts the last frame in a new window, and its first pixel's color
+// where that does not reach, until there is a frame of the new size. Without it
+// the window shows rio's white, and the text under it, for that long.
+func (v *rioWindow) keepPicture() error {
+	if v.buffer.Empty() {
+		return nil
+	}
+	msg := v.allocMsg(drawFill, chanXRGB32, true, image.Rect(0, 0, 1, 1), 0xffffffff)
+	msg = append(msg, copyMsg(drawFill, drawBuffer, image.Rect(0, 0, 1, 1))...)
+	msg = append(msg, copyMsg(drawWindow, drawFill, v.r)...)
+	msg = append(msg, copyMsg(drawWindow, drawBuffer, v.buffer.Add(v.r.Min).Intersect(v.r))...)
+	msg = binary.LittleEndian.AppendUint32(append(msg, 'f'), drawFill)
+	return v.write(append(msg, 'v'))
+}
+
+// copyMsg copies the image src, from its corner, to r in dst.
+func copyMsg(dst, src uint32, r image.Rectangle) []byte {
+	msg := binary.LittleEndian.AppendUint32([]byte{'d'}, dst)
+	msg = binary.LittleEndian.AppendUint32(msg, src)
+	msg = binary.LittleEndian.AppendUint32(msg, drawOpaque)
+	return append(appendRect(msg, r), make([]byte, 2*2*4)...) // the source and the mask start at 0, 0
 }
 
 func appendRect(b []byte, r image.Rectangle) []byte {
@@ -190,13 +214,8 @@ func (v *rioWindow) drawFrame(img *image.NRGBA) error {
 		}
 	}
 
-	msg := binary.LittleEndian.AppendUint32([]byte{'d'}, drawWindow)
-	msg = binary.LittleEndian.AppendUint32(msg, drawBuffer)
-	msg = binary.LittleEndian.AppendUint32(msg, drawOpaque)
-	// all of the window: what the program prints lands on it too, and copying
-	// within the device costs next to nothing
-	msg = appendRect(msg, img.Rect.Add(v.r.Min).Intersect(v.r))
-	msg = append(msg, make([]byte, 2*2*4)...) // the source and the mask start at 0, 0
+	// all of the window: copying within the device costs next to nothing
+	msg := copyMsg(drawWindow, drawBuffer, img.Rect.Add(v.r.Min).Intersect(v.r))
 	if err := v.write(append(msg, 'v')); err != nil {
 		return err
 	}
