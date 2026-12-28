@@ -102,6 +102,14 @@ func (p *CanvasPainter) Paint(obj fyne.CanvasObject, pos fyne.Position, frame fy
 
 // paintObject draws one object into base, within clip.
 func paintObject(c fyne.Canvas, obj fyne.CanvasObject, pos fyne.Position, base *image.NRGBA, clip image.Rectangle) {
+	// a layout with too little room hands out negative sizes; only a text is
+	// drawn at its own size whatever it was given
+	if size := obj.Size(); size.Width < 0 || size.Height < 0 {
+		if _, ok := obj.(*canvas.Text); !ok {
+			return
+		}
+	}
+
 	switch o := obj.(type) {
 	case *canvas.Image:
 		drawImage(c, o, pos, base, clip)

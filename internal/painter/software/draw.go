@@ -97,21 +97,27 @@ func drawGradient(c fyne.Canvas, g gradient, pos fyne.Position, base *image.NRGB
 	bounds := g.Size()
 	width := scale.ToScreenCoordinate(c, bounds.Width)
 	height := scale.ToScreenCoordinate(c, bounds.Height)
+	if width <= 0 || height <= 0 {
+		return
+	}
 	tex := g.Generate(width, height)
 	drawTex(scale.ToScreenCoordinate(c, pos.X), scale.ToScreenCoordinate(c, pos.Y), width, height, base, tex, clip, 1.0)
 }
 
 func drawImage(c fyne.Canvas, img *canvas.Image, pos fyne.Position, base *image.NRGBA, clip image.Rectangle) {
 	bounds := img.Size()
-	if bounds.IsZero() {
-		return
-	}
 	width := scale.ToScreenCoordinate(c, bounds.Width)
 	height := scale.ToScreenCoordinate(c, bounds.Height)
+	if width <= 0 || height <= 0 || img.Image != nil && img.Image.Bounds().Empty() {
+		return // nothing to show, or nowhere to show it
+	}
 	scaledX, scaledY := scale.ToScreenCoordinate(c, pos.X), scale.ToScreenCoordinate(c, pos.Y)
 
 	var rawImg image.Image
 	if img.FillMode == canvas.ImageFillCover {
+		if img.Image == nil {
+			return
+		}
 		inner := img.Image.Bounds()
 		imgAspect := img.Aspect()
 		objAspect := float32(width) / float32(height)
@@ -156,6 +162,9 @@ func drawImage(c fyne.Canvas, img *canvas.Image, pos fyne.Position, base *image.
 }
 
 func drawPixels(x, y, width, height int, mode canvas.ImageScale, base *image.NRGBA, origImg image.Image, clip image.Rectangle, alpha float64, radius float32) {
+	if width <= 0 || height <= 0 { // too narrow or flat to keep its aspect
+		return
+	}
 	if origImg.Bounds().Dx() == width && origImg.Bounds().Dy() == height && radius < 0.5 {
 		// do not scale or duplicate image since not needed, draw directly
 		drawTex(x, y, width, height, base, origImg, clip, alpha)
@@ -290,14 +299,17 @@ func drawText(c fyne.Canvas, text *canvas.Text, pos fyne.Position, base *image.N
 
 func drawRaster(c fyne.Canvas, rast *canvas.Raster, pos fyne.Position, base *image.NRGBA, clip image.Rectangle) {
 	bounds := rast.Size()
-	if bounds.IsZero() {
-		return
-	}
 	width := scale.ToScreenCoordinate(c, bounds.Width)
 	height := scale.ToScreenCoordinate(c, bounds.Height)
+	if width <= 0 || height <= 0 || rast.Generator == nil {
+		return
+	}
 	scaledX, scaledY := scale.ToScreenCoordinate(c, pos.X), scale.ToScreenCoordinate(c, pos.Y)
 
 	pix := rast.Generator(width, height)
+	if pix == nil {
+		return
+	}
 	if pix.Bounds().Bounds().Dx() != width || pix.Bounds().Dy() != height {
 		drawPixels(scaledX, scaledY, width, height, rast.ScaleMode, base, pix, clip, 1.0, 0.0)
 	} else {
@@ -416,7 +428,7 @@ func drawOblong(c fyne.Canvas, obj fyne.CanvasObject, fill, stroke color.Color, 
 		drawShadow(c, obj, fyne.NewSize(width, height), shadow, 0, base, clip, pos)
 	}
 
-	if fillRectFastPath(base, bounds, fill) {
+	if fill == nil || fillRectFastPath(base, bounds, fill) {
 		return
 	}
 
