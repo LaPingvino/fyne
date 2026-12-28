@@ -9,6 +9,14 @@ import (
 	"fyne.io/fyne/v2"
 )
 
+// A window of rio's that is full of text and does not scroll blocks what is
+// printed there until its user scrolls on. The program's messages land in the
+// window it covers, so one too many would stop it for good, on its main
+// goroutine as likely as not: have the text scroll.
+func init() {
+	prepareSystem = func() { (*rioWindow)(nil).wctl("scroll") }
+}
+
 func (*gLDriver) initGLFW() {}
 
 func (d *gLDriver) pollEvents() {

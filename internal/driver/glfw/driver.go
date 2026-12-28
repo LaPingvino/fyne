@@ -27,8 +27,14 @@ import (
 
 var curWindow *window
 
+// prepareSystem, on a system that has one, runs before anything else does.
+var prepareSystem func()
+
 // NewGLDriver sets up a new Driver instance implemented using the GLFW Go library and OpenGL bindings.
 func NewGLDriver() fyne.Driver {
+	if prepareSystem != nil {
+		prepareSystem()
+	}
 	repository.Register(fyne.URISchemeFile, intRepo.NewFileRepository())
 
 	return &gLDriver{
