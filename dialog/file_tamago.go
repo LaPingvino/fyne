@@ -2,8 +2,11 @@
 
 package dialog
 
-import "fyne.io/fyne/v2"
+import (
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/storage"
+)
 
-func getFavoriteLocations() (map[string]fyne.ListableURI, error) {
-	return map[string]fyne.ListableURI{}, nil
+func getFavoriteLocation(homeURI fyne.URI, name string) (fyne.URI, error) {
+	return storage.Child(homeURI, name)
 }
