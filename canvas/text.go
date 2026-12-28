@@ -37,6 +37,12 @@ func (t *Text) Hide() {
 	repaint(t)
 }
 
+// scopedTextMeasurer is a driver that can measure text in the fonts of the
+// theme scope an object is in.
+type scopedTextMeasurer interface {
+	RenderedTextSizeFor(fyne.CanvasObject, string, float32, fyne.TextStyle, fyne.Resource) (fyne.Size, float32)
+}
+
 // MinSize returns the minimum size of this text object based on its font size and content.
 // This is normally determined by the render implementation.
 func (t *Text) MinSize() fyne.Size {
@@ -46,9 +52,7 @@ func (t *Text) MinSize() fyne.Size {
 	// by object (RenderedTextSizeFor) does so; RenderedTextSize knows only
 	// the app theme.
 	d := fyne.CurrentApp().Driver()
-	if scoped, ok := d.(interface {
-		RenderedTextSizeFor(fyne.CanvasObject, string, float32, fyne.TextStyle, fyne.Resource) (fyne.Size, float32)
-	}); ok {
+	if scoped, ok := d.(scopedTextMeasurer); ok {
 		s, _ := scoped.RenderedTextSizeFor(t, t.Text, t.TextSize, t.TextStyle, t.FontSource)
 		return s
 	}

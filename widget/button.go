@@ -137,7 +137,7 @@ func (b *Button) AccessibilityStates() []fyne.AccessibleState {
 // AccessibilityActions reports the actions this button supports.
 //
 // Since: 2.8
-func (b *Button) AccessibilityActions() []fyne.AccessibleAction {
+func (*Button) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress}
 }
 

@@ -168,7 +168,7 @@ func (t *Tree) CreateRenderer() fyne.WidgetRenderer {
 // technologies.
 //
 // Since: 2.8
-func (t *Tree) AccessibilityRole() fyne.AccessibleRole {
+func (*Tree) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleTree
 }
 
@@ -176,7 +176,7 @@ func (t *Tree) AccessibilityRole() fyne.AccessibleRole {
 // name of this tree.
 //
 // Since: 2.8
-func (t *Tree) AccessibilityLabel() string {
+func (*Tree) AccessibilityLabel() string {
 	return ""
 }
 
@@ -1047,7 +1047,7 @@ func (n *treeNode) update(uid string, depth int) {
 // assistive technologies.
 //
 // Since: 2.8
-func (n *treeNode) AccessibilityRole() fyne.AccessibleRole {
+func (*treeNode) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleTreeItem
 }
 
@@ -1082,7 +1082,7 @@ func (n *treeNode) AccessibilityStates() []fyne.AccessibleState {
 // trigger on this tree node.
 //
 // Since: 2.8
-func (n *treeNode) AccessibilityActions() []fyne.AccessibleAction {
+func (*treeNode) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress, fyne.AccessibleActionSelect}
 }
 

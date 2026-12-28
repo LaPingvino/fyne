@@ -159,7 +159,7 @@ func (m *Menu) MinSize() fyne.Size {
 // technologies.
 //
 // Since: 2.8
-func (m *Menu) AccessibilityRole() fyne.AccessibleRole {
+func (*Menu) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleList
 }
 
@@ -167,7 +167,7 @@ func (m *Menu) AccessibilityRole() fyne.AccessibleRole {
 // name of this menu.
 //
 // Since: 2.8
-func (m *Menu) AccessibilityLabel() string {
+func (*Menu) AccessibilityLabel() string {
 	return ""
 }
 

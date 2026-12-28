@@ -350,7 +350,7 @@ func (e *Entry) AccessibilityCaret() int {
 // AccessibilitySelection returns the selected runes [start, end).
 //
 // Since: 2.9
-func (e *Entry) AccessibilitySelection() (int, int) {
+func (e *Entry) AccessibilitySelection() (start, end int) {
 	caret := e.CursorTextOffset()
 	if e.sel == nil || !e.sel.selecting {
 		return caret, caret

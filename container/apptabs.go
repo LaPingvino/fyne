@@ -266,12 +266,12 @@ func (t *AppTabs) transitioning() bool {
 // AccessibilityLabel returns an empty label so the tab list is announced by role only.
 //
 // Since: 2.8
-func (t *AppTabs) AccessibilityLabel() string { return "" }
+func (*AppTabs) AccessibilityLabel() string { return "" }
 
 // AccessibilityRole returns AccessibleRoleTabList.
 //
 // Since: 2.8
-func (t *AppTabs) AccessibilityRole() fyne.AccessibleRole {
+func (*AppTabs) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleTabList
 }
 

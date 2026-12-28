@@ -30,7 +30,8 @@ func SetAccessibleLabel(obj CanvasObject, label string) {
 // Since: 2.9
 func AccessibleLabel(obj CanvasObject) string {
 	if l, ok := accessibleLabels.Load(obj); ok {
-		return l.(string)
+		s, _ := l.(string) // SetAccessibleLabel stores only strings
+		return s
 	}
 	if a, ok := obj.(Accessible); ok {
 		return a.AccessibilityLabel()

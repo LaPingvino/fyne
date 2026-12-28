@@ -188,7 +188,7 @@ func (t *Table) CreateRenderer() fyne.WidgetRenderer {
 // technologies.
 //
 // Since: 2.8
-func (t *Table) AccessibilityRole() fyne.AccessibleRole {
+func (*Table) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleTable
 }
 
@@ -196,7 +196,7 @@ func (t *Table) AccessibilityRole() fyne.AccessibleRole {
 // name of this table.
 //
 // Since: 2.8
-func (t *Table) AccessibilityLabel() string {
+func (*Table) AccessibilityLabel() string {
 	return ""
 }
 

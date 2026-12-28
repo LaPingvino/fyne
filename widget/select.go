@@ -155,7 +155,7 @@ func (s *Select) AccessibilityLabel() string {
 // AccessibilityRole returns AccessibleRoleButton because Select reveals its options on press.
 //
 // Since: 2.8
-func (s *Select) AccessibilityRole() fyne.AccessibleRole {
+func (*Select) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleButton
 }
 
@@ -183,7 +183,7 @@ func (s *Select) AccessibilityStates() []fyne.AccessibleState {
 // AccessibilityActions reports the actions supported by this select.
 //
 // Since: 2.8
-func (s *Select) AccessibilityActions() []fyne.AccessibleAction {
+func (*Select) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress, fyne.AccessibleActionShowMenu}
 }
 

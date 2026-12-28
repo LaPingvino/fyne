@@ -128,7 +128,7 @@ func (i *radioItem) AccessibilityLabel() string {
 // AccessibilityRole returns AccessibleRoleRadio.
 //
 // Since: 2.8
-func (i *radioItem) AccessibilityRole() fyne.AccessibleRole {
+func (*radioItem) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleRadio
 }
 
@@ -152,7 +152,7 @@ func (i *radioItem) AccessibilityStates() []fyne.AccessibleState {
 // AccessibilityActions reports the actions supported by this radio item.
 //
 // Since: 2.8
-func (i *radioItem) AccessibilityActions() []fyne.AccessibleAction {
+func (*radioItem) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress, fyne.AccessibleActionSelect}
 }
 

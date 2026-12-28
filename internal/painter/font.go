@@ -480,10 +480,10 @@ func shapeMissing(in shaping.Input) shaping.Output {
 			if adv := missingAdvance(string(in.Text[from:to]), in.Size); adv > 0 {
 				for k := i; k < j; k++ {
 					out.Advance -= out.Glyphs[k].Advance
-					out.Glyphs[k].Advance, out.Glyphs[k].XAdvance = 0, 0
+					out.Glyphs[k].Advance = 0
 				}
 				out.Advance += adv
-				out.Glyphs[i].Advance, out.Glyphs[i].XAdvance = adv, adv
+				out.Glyphs[i].Advance = adv
 			}
 		}
 		i = j
@@ -504,10 +504,10 @@ func missingSpan(glyphs []shaping.Glyph, i int) int {
 // missingText is where the text of glyphs is, as rune indexes (a right to
 // left run lists its glyphs last to first).
 func missingText(glyphs []shaping.Glyph) (from, to int) {
-	from = glyphs[0].ClusterIndex
+	from = glyphs[0].TextIndex()
 	for _, g := range glyphs {
-		from = min(from, g.ClusterIndex)
-		to = max(to, g.ClusterIndex+g.RuneCount)
+		from = min(from, g.TextIndex())
+		to = max(to, g.TextIndex()+g.RunesCount())
 	}
 	return from, to
 }

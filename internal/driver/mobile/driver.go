@@ -815,6 +815,6 @@ func NewGoMobileDriver() fyne.Driver {
 
 // RenderedTextSizeFor measures text drawn as part of o in the fonts of the
 // theme scope o is in, where it is drawn; canvas.Text measures through it.
-func (*driver) RenderedTextSizeFor(o fyne.CanvasObject, text string, size float32, style fyne.TextStyle, source fyne.Resource) (fyne.Size, float32) {
-	return painter.RenderedTextSizeFor(o, text, size, style, source)
+func (*driver) RenderedTextSizeFor(o fyne.CanvasObject, text string, textSize float32, style fyne.TextStyle, source fyne.Resource) (fyne.Size, float32) {
+	return painter.RenderedTextSizeFor(o, text, textSize, style, source)
 }

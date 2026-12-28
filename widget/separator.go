@@ -58,7 +58,7 @@ func (s *Separator) MinSize() fyne.Size {
 // assistive technologies.
 //
 // Since: 2.8
-func (s *Separator) AccessibilityRole() fyne.AccessibleRole {
+func (*Separator) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleSeparator
 }
 
@@ -66,7 +66,7 @@ func (s *Separator) AccessibilityRole() fyne.AccessibleRole {
 // name of this separator.
 //
 // Since: 2.8
-func (s *Separator) AccessibilityLabel() string {
+func (*Separator) AccessibilityLabel() string {
 	return ""
 }
 

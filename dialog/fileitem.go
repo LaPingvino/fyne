@@ -27,6 +27,10 @@ const (
 
 	iconSize       = 64
 	iconSizeInline = 24
+
+	// minNameShare is the part of an inline row the name keeps before the
+	// format or the badge give way.
+	minNameShare = 0.45
 )
 
 type fileDialogItem struct {
@@ -189,7 +193,7 @@ func (s *fileItemRenderer) Layout(size fyne.Size) {
 		formatSize := s.format.MinSize()
 		column := max(formatSize.Width, fyne.MeasureText("FOUNTAIN", s.format.TextSize, s.format.TextStyle).Width)
 		kindSize := s.kind.MinSize()
-		room := func(right float32) bool { return right-kindSize.Width-pad*3-iconSizeInline >= size.Width*0.45 }
+		room := func(right float32) bool { return right-kindSize.Width-pad*3-iconSizeInline >= size.Width*minNameShare }
 		right := size.Width - column - pad*2
 		showFormat := room(right)
 		if !showFormat {

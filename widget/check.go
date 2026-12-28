@@ -170,7 +170,7 @@ func (c *Check) AccessibilityLabel() string {
 // AccessibilityRole returns AccessibleRoleCheckbox.
 //
 // Since: 2.8
-func (c *Check) AccessibilityRole() fyne.AccessibleRole {
+func (*Check) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleCheckbox
 }
 
@@ -194,7 +194,7 @@ func (c *Check) AccessibilityStates() []fyne.AccessibleState {
 // AccessibilityActions reports the actions supported by this check.
 //
 // Since: 2.8
-func (c *Check) AccessibilityActions() []fyne.AccessibleAction {
+func (*Check) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress}
 }
 

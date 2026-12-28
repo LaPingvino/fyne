@@ -39,6 +39,9 @@ const (
 // Since: 2.8
 type AccessibleAction string
 
+// Actions an [Accessible] widget can support.
+//
+// Since: 2.8
 const (
 	AccessibleActionDecrement AccessibleAction = "decrement"
 	AccessibleActionIncrement AccessibleAction = "increment"
@@ -55,6 +58,9 @@ const (
 // Since: 2.8
 type AccessibleState string
 
+// States an [Accessible] widget can report.
+//
+// Since: 2.8
 const (
 	AccessibleStateChecked  AccessibleState = "checked"
 	AccessibleStateDisabled AccessibleState = "disabled"

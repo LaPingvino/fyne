@@ -135,12 +135,12 @@ func (p *ProgressBar) MinSize() fyne.Size {
 // AccessibilityLabel returns an empty label so the progress bar is announced by role only.
 //
 // Since: 2.8
-func (p *ProgressBar) AccessibilityLabel() string { return "" }
+func (*ProgressBar) AccessibilityLabel() string { return "" }
 
 // AccessibilityRole returns AccessibleRoleProgressBar.
 //
 // Since: 2.8
-func (p *ProgressBar) AccessibilityRole() fyne.AccessibleRole {
+func (*ProgressBar) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleProgressBar
 }
 

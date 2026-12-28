@@ -65,7 +65,7 @@ func (i *FileIcon) MinSize() fyne.Size {
 // assistive technologies.
 //
 // Since: 2.8
-func (i *FileIcon) AccessibilityRole() fyne.AccessibleRole {
+func (*FileIcon) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleImage
 }
 

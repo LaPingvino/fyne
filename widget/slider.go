@@ -351,12 +351,12 @@ func (s *Slider) Disabled() bool {
 // AccessibilityLabel returns an empty label so the slider is announced by role only.
 //
 // Since: 2.8
-func (s *Slider) AccessibilityLabel() string { return "" }
+func (*Slider) AccessibilityLabel() string { return "" }
 
 // AccessibilityRole returns AccessibleRoleSlider.
 //
 // Since: 2.8
-func (s *Slider) AccessibilityRole() fyne.AccessibleRole {
+func (*Slider) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleSlider
 }
 
@@ -399,7 +399,7 @@ func (s *Slider) AccessibilityStates() []fyne.AccessibleState {
 // AccessibilityActions reports the actions supported by this slider.
 //
 // Since: 2.8
-func (s *Slider) AccessibilityActions() []fyne.AccessibleAction {
+func (*Slider) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{
 		fyne.AccessibleActionIncrement,
 		fyne.AccessibleActionDecrement,

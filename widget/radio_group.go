@@ -119,12 +119,12 @@ func (r *RadioGroup) Refresh() {
 // AccessibilityLabel returns an empty label so the group is announced by role only.
 //
 // Since: 2.8
-func (r *RadioGroup) AccessibilityLabel() string { return "" }
+func (*RadioGroup) AccessibilityLabel() string { return "" }
 
 // AccessibilityRole returns AccessibleRoleList.
 //
 // Since: 2.8
-func (r *RadioGroup) AccessibilityRole() fyne.AccessibleRole {
+func (*RadioGroup) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleList
 }
 

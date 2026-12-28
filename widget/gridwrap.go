@@ -124,7 +124,7 @@ func (l *GridWrap) CreateRenderer() fyne.WidgetRenderer {
 // technologies.
 //
 // Since: 2.8
-func (l *GridWrap) AccessibilityRole() fyne.AccessibleRole {
+func (*GridWrap) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleList
 }
 
@@ -132,7 +132,7 @@ func (l *GridWrap) AccessibilityRole() fyne.AccessibleRole {
 // name of this grid.
 //
 // Since: 2.8
-func (l *GridWrap) AccessibilityLabel() string {
+func (*GridWrap) AccessibilityLabel() string {
 	return ""
 }
 
@@ -563,7 +563,7 @@ func (gw *gridWrapItem) Tapped(*fyne.PointEvent) {
 // assistive technologies.
 //
 // Since: 2.8
-func (gw *gridWrapItem) AccessibilityRole() fyne.AccessibleRole {
+func (*gridWrapItem) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleListItem
 }
 
@@ -594,7 +594,7 @@ func (gw *gridWrapItem) AccessibilityStates() []fyne.AccessibleState {
 // trigger on this grid item.
 //
 // Since: 2.8
-func (gw *gridWrapItem) AccessibilityActions() []fyne.AccessibleAction {
+func (*gridWrapItem) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress, fyne.AccessibleActionSelect}
 }
 

@@ -90,12 +90,12 @@ func (s *Split) SetOffset(offset float64) {
 // AccessibilityLabel returns an empty label so the split is announced by role only.
 //
 // Since: 2.8
-func (s *Split) AccessibilityLabel() string { return "" }
+func (*Split) AccessibilityLabel() string { return "" }
 
 // AccessibilityRole returns AccessibleRoleContainer.
 //
 // Since: 2.8
-func (s *Split) AccessibilityRole() fyne.AccessibleRole {
+func (*Split) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleContainer
 }
 

@@ -74,6 +74,18 @@ func (p *painter) Init() {
 	p.programs = p.compilePrograms()
 }
 
+// forgetGLObjects drops the programs and textures the painter keeps of its
+// GL context, without deleting them: when the context they lived in is gone
+// (a browser restoring a lost WebGL context), they went with it, and Init
+// makes them again in the new one.
+func (p *painter) forgetGLObjects() {
+	p.programs = nil
+	p.shaderPrograms = nil
+	p.blurKernel = blurKernel{}
+	p.blurSnap = blurSnap{}
+	p.clippedTextTextures = nil
+}
+
 type xjsContext struct{}
 
 var _ context = (*xjsContext)(nil)

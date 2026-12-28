@@ -6,6 +6,9 @@ import (
 	"fyne.io/fyne/v2"
 )
 
+// maxLabelGap is how far from a field a label can be and still name it.
+const maxLabelGap = 200
+
 // AutomaticLabels are names for the fields among siblings (the objects of
 // one container), guessed from the layout for the automatic mode
 // (fyne.AccessibilityAutomatic): a field takes the text of the label just
@@ -71,7 +74,7 @@ func nearestLabel(f fyne.CanvasObject, labels []fyne.CanvasObject) fyne.CanvasOb
 		if gap < 0 {
 			gap = 0
 		}
-		if gap > 200 {
+		if gap > maxLabelGap {
 			continue
 		}
 		if bestGap < 0 || gap < bestGap {

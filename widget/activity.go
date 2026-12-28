@@ -41,7 +41,7 @@ func (a *Activity) MinSize() fyne.Size {
 // indicator to assistive technologies.
 //
 // Since: 2.8
-func (a *Activity) AccessibilityRole() fyne.AccessibleRole {
+func (*Activity) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleProgressBar
 }
 
@@ -49,7 +49,7 @@ func (a *Activity) AccessibilityRole() fyne.AccessibleRole {
 // name of this activity indicator.
 //
 // Since: 2.8
-func (a *Activity) AccessibilityLabel() string {
+func (*Activity) AccessibilityLabel() string {
 	return ""
 }
 

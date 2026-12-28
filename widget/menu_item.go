@@ -134,7 +134,7 @@ func (i *menuItem) Tapped(*fyne.PointEvent) {
 // assistive technologies.
 //
 // Since: 2.8
-func (i *menuItem) AccessibilityRole() fyne.AccessibleRole {
+func (*menuItem) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleButton
 }
 
@@ -163,7 +163,7 @@ func (i *menuItem) AccessibilityStates() []fyne.AccessibleState {
 // AccessibilityActions reports that menu items support a press action.
 //
 // Since: 2.8
-func (i *menuItem) AccessibilityActions() []fyne.AccessibleAction {
+func (*menuItem) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress}
 }
 

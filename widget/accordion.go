@@ -71,7 +71,7 @@ func (a *Accordion) MinSize() fyne.Size {
 // assistive technologies.
 //
 // Since: 2.8
-func (a *Accordion) AccessibilityRole() fyne.AccessibleRole {
+func (*Accordion) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleList
 }
 
@@ -79,7 +79,7 @@ func (a *Accordion) AccessibilityRole() fyne.AccessibleRole {
 // name of this accordion.
 //
 // Since: 2.8
-func (a *Accordion) AccessibilityLabel() string {
+func (*Accordion) AccessibilityLabel() string {
 	return ""
 }
 

@@ -575,7 +575,7 @@ func TestWalkVisibleObjectTree_NestedClip(t *testing.T) {
 
 	// wholly outside: nothing of it seen
 	innerScroll.Move(fyne.NewPos(10, 150))
-	driver.WalkVisibleObjectTree(outer, func(object fyne.CanvasObject, _ fyne.Position, clippingPos fyne.Position, clippingSize fyne.Size) bool {
+	driver.WalkVisibleObjectTree(outer, func(object fyne.CanvasObject, _ fyne.Position, _ fyne.Position, clippingSize fyne.Size) bool {
 		if object == inner {
 			clipSize = clippingSize
 		}

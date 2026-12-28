@@ -83,7 +83,7 @@ func (*Hyperlink) AccessibilityRole() fyne.AccessibleRole {
 // AccessibilityActions reports the actions this hyperlink supports.
 //
 // Since: 2.8
-func (hl *Hyperlink) AccessibilityActions() []fyne.AccessibleAction {
+func (*Hyperlink) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress}
 }
 

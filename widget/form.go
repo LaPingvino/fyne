@@ -103,12 +103,12 @@ func (f *Form) MinSize() fyne.Size {
 // AccessibilityLabel returns an empty label so the form is announced by role only.
 //
 // Since: 2.8
-func (f *Form) AccessibilityLabel() string { return "" }
+func (*Form) AccessibilityLabel() string { return "" }
 
 // AccessibilityRole returns AccessibleRoleContainer.
 //
 // Since: 2.8
-func (f *Form) AccessibilityRole() fyne.AccessibleRole {
+func (*Form) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleContainer
 }
 

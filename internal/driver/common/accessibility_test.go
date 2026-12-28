@@ -15,8 +15,8 @@ type accessibleChildrenStub struct {
 	children []fyne.CanvasObject
 }
 
-func (s *accessibleChildrenStub) AccessibilityLabel() string { return "stub" }
-func (s *accessibleChildrenStub) AccessibilityRole() fyne.AccessibleRole {
+func (*accessibleChildrenStub) AccessibilityLabel() string { return "stub" }
+func (*accessibleChildrenStub) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleContainer
 }
 

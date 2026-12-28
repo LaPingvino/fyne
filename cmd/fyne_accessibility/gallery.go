@@ -32,7 +32,7 @@ func scenarioNames() []string {
 }
 
 func validScenario(name string) bool {
-	if name == "all" {
+	if name == allScenarios {
 		return true
 	}
 	for _, scenario := range scenarios {
@@ -43,17 +43,23 @@ func validScenario(name string) bool {
 	return false
 }
 
+const (
+	// allScenarios is the scenario name that shows every scenario in tabs.
+	allScenarios = "all"
+	sliderMax    = 10
+)
+
 func makeGallery(name string, w fyne.Window) (fyne.CanvasObject, error) {
 	var tabs []*container.TabItem
 	for _, scenario := range scenarios {
 		if scenario.name == name {
 			return scenario.build(w), nil
 		}
-		if name == "all" {
+		if name == allScenarios {
 			tabs = append(tabs, container.NewTabItem(scenario.name, scenario.build(w)))
 		}
 	}
-	if name == "all" {
+	if name == allScenarios {
 		return container.NewAppTabs(tabs...), nil
 	}
 	return nil, fmt.Errorf("unknown accessibility scenario %q", name)
@@ -85,7 +91,7 @@ func controls(fyne.Window) fyne.CanvasObject {
 		status.SetText("Choice: " + value)
 	})
 	selectWidget.PlaceHolder = "Choose an option"
-	slider := widget.NewSlider(0, 10)
+	slider := widget.NewSlider(0, sliderMax)
 	slider.SetValue(4)
 	slider.OnChanged = func(value float64) { status.SetText(fmt.Sprintf("Slider: %.0f", value)) }
 	progress := widget.NewProgressBar()

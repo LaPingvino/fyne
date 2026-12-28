@@ -68,12 +68,12 @@ func (r *CheckGroup) MinSize() fyne.Size {
 // AccessibilityLabel returns an empty label so the group is announced by role only.
 //
 // Since: 2.8
-func (r *CheckGroup) AccessibilityLabel() string { return "" }
+func (*CheckGroup) AccessibilityLabel() string { return "" }
 
 // AccessibilityRole returns AccessibleRoleList.
 //
 // Since: 2.8
-func (r *CheckGroup) AccessibilityRole() fyne.AccessibleRole {
+func (*CheckGroup) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleList
 }
 

@@ -97,7 +97,7 @@ func (c *Card) SetTitle(text string) {
 // technologies.
 //
 // Since: 2.8
-func (c *Card) AccessibilityRole() fyne.AccessibleRole {
+func (*Card) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleContainer
 }
 

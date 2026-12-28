@@ -165,7 +165,7 @@ func (t *TextGrid) MinSize() fyne.Size {
 // assistive technologies.
 //
 // Since: 2.8
-func (t *TextGrid) AccessibilityRole() fyne.AccessibleRole {
+func (*TextGrid) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleText
 }
 

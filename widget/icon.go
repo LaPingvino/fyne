@@ -65,7 +65,7 @@ func (i *Icon) MinSize() fyne.Size {
 // technologies.
 //
 // Since: 2.8
-func (i *Icon) AccessibilityRole() fyne.AccessibleRole {
+func (*Icon) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleImage
 }
 

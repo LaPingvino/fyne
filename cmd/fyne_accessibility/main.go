@@ -14,8 +14,13 @@ import (
 	"fyne.io/fyne/v2/theme"
 )
 
+const (
+	windowWidth  = 900
+	windowHeight = 650
+)
+
 func main() {
-	scenario := flag.String("scenario", "all", "Screen to show: all, "+strings.Join(scenarioNames(), ", "))
+	scenario := flag.String("scenario", allScenarios, "Screen to show: "+allScenarios+", "+strings.Join(scenarioNames(), ", "))
 	quitAfter := flag.Duration("quit-after", 0, "Automatically quit after this duration (0 disables the test watchdog)")
 	background := flag.Bool("background", false, "Show a non-focusing, mouse-transparent window for macOS automation")
 	flag.Parse()
@@ -39,7 +44,7 @@ func main() {
 		os.Exit(1)
 	}
 	w.SetContent(content)
-	w.Resize(fyne.NewSize(900, 650))
+	w.Resize(fyne.NewSize(windowWidth, windowHeight))
 	if *quitAfter > 0 {
 		timer := time.AfterFunc(*quitAfter, func() {
 			log.Print("Accessibility gallery watchdog expired")

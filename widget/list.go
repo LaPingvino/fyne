@@ -166,7 +166,7 @@ func (l *List) CreateRenderer() fyne.WidgetRenderer {
 // technologies.
 //
 // Since: 2.8
-func (l *List) AccessibilityRole() fyne.AccessibleRole {
+func (*List) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleList
 }
 
@@ -174,7 +174,7 @@ func (l *List) AccessibilityRole() fyne.AccessibleRole {
 // name of this list.
 //
 // Since: 2.8
-func (l *List) AccessibilityLabel() string {
+func (*List) AccessibilityLabel() string {
 	return ""
 }
 
@@ -715,7 +715,7 @@ func (li *listItem) Tapped(*fyne.PointEvent) {
 // assistive technologies.
 //
 // Since: 2.8
-func (li *listItem) AccessibilityRole() fyne.AccessibleRole {
+func (*listItem) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleListItem
 }
 
@@ -776,7 +776,7 @@ func (li *listItem) AccessibilityStates() []fyne.AccessibleState {
 // trigger on this list item.
 //
 // Since: 2.8
-func (li *listItem) AccessibilityActions() []fyne.AccessibleAction {
+func (*listItem) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress, fyne.AccessibleActionSelect}
 }
 

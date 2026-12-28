@@ -621,7 +621,7 @@ func (b *tabButton) AccessibilityLabel() string {
 // AccessibilityRole returns AccessibleRoleTab.
 //
 // Since: 2.8
-func (b *tabButton) AccessibilityRole() fyne.AccessibleRole {
+func (*tabButton) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleTab
 }
 
@@ -645,7 +645,7 @@ func (b *tabButton) AccessibilityStates() []fyne.AccessibleState {
 // AccessibilityActions reports the actions supported by this tab.
 //
 // Since: 2.8
-func (b *tabButton) AccessibilityActions() []fyne.AccessibleAction {
+func (*tabButton) AccessibilityActions() []fyne.AccessibleAction {
 	return []fyne.AccessibleAction{fyne.AccessibleActionPress, fyne.AccessibleActionSelect}
 }
 

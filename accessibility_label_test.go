@@ -7,8 +7,8 @@ type namedObject struct {
 	label string
 }
 
-func (n *namedObject) AccessibilityLabel() string        { return n.label }
-func (n *namedObject) AccessibilityRole() AccessibleRole { return AccessibleRoleButton }
+func (n *namedObject) AccessibilityLabel() string      { return n.label }
+func (*namedObject) AccessibilityRole() AccessibleRole { return AccessibleRoleButton }
 
 func TestAccessibleLabel(t *testing.T) {
 	o := &namedObject{label: "foreground_folder.svg"}

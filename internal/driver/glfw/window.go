@@ -724,9 +724,10 @@ func (w *window) capturesTab(modifier fyne.KeyModifier) bool {
 	return false
 }
 
-func (w *window) processKeyPressed(keyName fyne.KeyName, keyASCII fyne.KeyName, scancode int, action action, keyDesktopModifier fyne.KeyModifier) {
-	keyEvent := &fyne.KeyEvent{Name: keyName, Physical: fyne.HardwareKey{ScanCode: scancode}, Repeat: action == repeat}
-
+// deliverKeyEvent gives a key going down or up to the focused widget (or the
+// canvas) and works the keys that toggle and dismiss the menu. It reports
+// whether the key goes on to the other key events (never for a key going up).
+func (w *window) deliverKeyEvent(keyName fyne.KeyName, keyEvent *fyne.KeyEvent, action action, keyDesktopModifier fyne.KeyModifier) bool {
 	pendingMenuToggle := w.menuTogglePending
 	w.menuTogglePending = desktop.KeyNone
 	pendingMenuDeactivation := w.menuDeactivationPending
@@ -739,7 +740,7 @@ func (w *window) processKeyPressed(keyName fyne.KeyName, keyASCII fyne.KeyName, 
 				w.canvas.ToggleMenu()
 			case pendingMenuDeactivation:
 				if w.canvas.DismissMenu() {
-					return
+					return false
 				}
 			}
 		}
@@ -751,7 +752,7 @@ func (w *window) processKeyPressed(keyName fyne.KeyName, keyASCII fyne.KeyName, 
 		} else if w.canvas.onKeyUp != nil {
 			w.canvas.onKeyUp(keyEvent)
 		}
-		return // ignore key up in other core events
+		return false // ignore key up in other core events
 	case press:
 		switch keyName {
 		case desktop.KeyAltLeft, desktop.KeyAltRight:
@@ -778,6 +779,16 @@ func (w *window) processKeyPressed(keyName fyne.KeyName, keyASCII fyne.KeyName, 
 		} else if w.canvas.onKeyDown != nil {
 			w.canvas.onKeyDown(keyEvent)
 		}
+	}
+
+	return true
+}
+
+func (w *window) processKeyPressed(keyName fyne.KeyName, keyASCII fyne.KeyName, scancode int, action action, keyDesktopModifier fyne.KeyModifier) {
+	keyEvent := &fyne.KeyEvent{Name: keyName, Physical: fyne.HardwareKey{ScanCode: scancode}, Repeat: action == repeat}
+
+	if !w.deliverKeyEvent(keyName, keyEvent, action, keyDesktopModifier) {
+		return
 	}
 
 	// the application's preview first, then Escape for the top overlay (a

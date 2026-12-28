@@ -283,8 +283,8 @@ func TestTree_Accessibility(t *testing.T) {
 			_, hasChildren := data[uid]
 			return hasChildren && len(data[uid]) > 0
 		},
-		func(branch bool) fyne.CanvasObject { return widget.NewLabel("") },
-		func(uid widget.TreeNodeID, branch bool, o fyne.CanvasObject) { o.(*widget.Label).SetText(uid) },
+		func(_ bool) fyne.CanvasObject { return widget.NewLabel("") },
+		func(uid widget.TreeNodeID, _ bool, o fyne.CanvasObject) { o.(*widget.Label).SetText(uid) },
 	)
 
 	assert.Equal(t, fyne.AccessibleRoleTree, tree.AccessibilityRole())

@@ -127,7 +127,7 @@ func (p *PopUp) MinSize() fyne.Size {
 // assistive technologies.
 //
 // Since: 2.8
-func (p *PopUp) AccessibilityRole() fyne.AccessibleRole {
+func (*PopUp) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleContainer
 }
 
@@ -135,7 +135,7 @@ func (p *PopUp) AccessibilityRole() fyne.AccessibleRole {
 // name of this popup.
 //
 // Since: 2.8
-func (p *PopUp) AccessibilityLabel() string {
+func (*PopUp) AccessibilityLabel() string {
 	return ""
 }
 

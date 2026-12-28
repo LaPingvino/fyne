@@ -129,7 +129,7 @@ func (t *Toolbar) MinSize() fyne.Size {
 // assistive technologies.
 //
 // Since: 2.8
-func (t *Toolbar) AccessibilityRole() fyne.AccessibleRole {
+func (*Toolbar) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleContainer
 }
 
@@ -137,7 +137,7 @@ func (t *Toolbar) AccessibilityRole() fyne.AccessibleRole {
 // name of this toolbar.
 //
 // Since: 2.8
-func (t *Toolbar) AccessibilityLabel() string {
+func (*Toolbar) AccessibilityLabel() string {
 	return ""
 }
 

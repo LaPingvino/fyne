@@ -611,12 +611,12 @@ func (s *Scroll) ScrollToOffset(p fyne.Position) {
 // AccessibilityLabel returns an empty label so the scroll is announced by role only.
 //
 // Since: 2.8
-func (s *Scroll) AccessibilityLabel() string { return "" }
+func (*Scroll) AccessibilityLabel() string { return "" }
 
 // AccessibilityRole returns AccessibleRoleContainer.
 //
 // Since: 2.8
-func (s *Scroll) AccessibilityRole() fyne.AccessibleRole {
+func (*Scroll) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleContainer
 }
 
@@ -669,9 +669,10 @@ func (s *Scroll) CanScroll(dx, dy float32) bool {
 		return false
 	}
 	dx, dy = s.wheelAxes(dx, dy)
-	if s.Direction == ScrollVerticalOnly {
+	switch s.Direction {
+	case ScrollVerticalOnly:
 		dx = 0
-	} else if s.Direction == ScrollHorizontalOnly {
+	case ScrollHorizontalOnly:
 		dy = 0
 	}
 	size, minSize := s.Size(), s.Content.MinSize()
@@ -682,7 +683,7 @@ func (s *Scroll) CanScroll(dx, dy float32) bool {
 
 // wheelAxes turns a vertical wheel into a horizontal scroll for content
 // that only overflows sideways.
-func (s *Scroll) wheelAxes(dx, dy float32) (float32, float32) {
+func (s *Scroll) wheelAxes(dx, dy float32) (x, y float32) {
 	minSize := s.Content.MinSize()
 	size := s.Size()
 	if size.Width < minSize.Width && size.Height >= minSize.Height && dx == 0 {

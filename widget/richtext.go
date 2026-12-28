@@ -221,7 +221,7 @@ func (t *RichText) String() string {
 // assistive technologies.
 //
 // Since: 2.8
-func (t *RichText) AccessibilityRole() fyne.AccessibleRole {
+func (*RichText) AccessibilityRole() fyne.AccessibleRole {
 	return fyne.AccessibleRoleText
 }
 
