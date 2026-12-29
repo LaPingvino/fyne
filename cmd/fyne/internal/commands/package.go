@@ -138,6 +138,7 @@ type Packager struct {
 
 	customMetadata      keyValueFlag
 	linuxAndBSDMetadata *metadata.LinuxAndBSD
+	canOpenMetadata     *metadata.CanOpen
 	sourceMetadata      *metadata.AppSource
 }
 
@@ -348,6 +349,7 @@ func (p *Packager) validate() (err error) {
 		p.langs = data.Languages
 
 		p.linuxAndBSDMetadata = data.LinuxAndBSD
+		p.canOpenMetadata = data.CanOpen
 	}
 
 	exeName := calculateExeName(p.srcDir, p.os)

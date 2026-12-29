@@ -21,6 +21,7 @@ type unixData struct {
 	Comment          string
 	Keywords         string
 	ExecParams       string
+	MimeTypes        string
 
 	SourceRepo, SourceDir string
 }
@@ -75,7 +76,8 @@ func (p *Packager) packageUNIX() error {
 		Keywords:    formatDesktopFileList(linuxBSD.Keywords),
 		Comment:     linuxBSD.Comment,
 		Categories:  formatDesktopFileList(linuxBSD.Categories),
-		ExecParams:  linuxBSD.ExecParams,
+		ExecParams:  desktopExecParams(linuxBSD, p.canOpenMetadata),
+		MimeTypes:   desktopMimeTypes(p.canOpenMetadata),
 	}
 
 	if p.sourceMetadata != nil {
@@ -113,6 +115,33 @@ func (p *Packager) packageUNIX() error {
 	}
 
 	return nil
+}
+
+// desktopMimeTypes returns the MimeType= value for the desktop file.
+func desktopMimeTypes(canOpen *metadata.CanOpen) string {
+	if canOpen == nil {
+		return ""
+	}
+	return canOpen.MimeTypes
+}
+
+// desktopExecParams returns the Exec parameters for the desktop file. An app
+// that declares CanOpen MimeTypes must receive the opened files, so %F is
+// appended unless ExecParams already carries a file or URL field code.
+func desktopExecParams(linuxBSD metadata.LinuxAndBSD, canOpen *metadata.CanOpen) string {
+	params := linuxBSD.ExecParams
+	if desktopMimeTypes(canOpen) == "" {
+		return params
+	}
+	for _, code := range []string{"%f", "%F", "%u", "%U"} {
+		if strings.Contains(params, code) {
+			return params
+		}
+	}
+	if params == "" {
+		return "%F"
+	}
+	return params + " %F"
 }
 
 func formatDesktopFileList(items []string) string {

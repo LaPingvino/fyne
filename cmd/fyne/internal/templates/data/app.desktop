@@ -9,6 +9,8 @@ Icon={{.Name}}
 Comment={{.Comment}}{{end}}
 {{- if ne .Categories ""}}
 Categories={{.Categories}}{{end}}
+{{- if ne .MimeTypes ""}}
+MimeType={{.MimeTypes}}{{end}}
 Keywords={{if ne .Keywords ""}}{{.Keywords}}{{else}}fyne;{{end}}
 
 {{if or (ne .SourceRepo "") (ne .SourceDir "") -}}

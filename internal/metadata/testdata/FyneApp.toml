@@ -11,6 +11,9 @@ Build = 1
 Repo = "https://github.com/fyne-io/fyne"
 Dir = "internal/metadata/testdata"
 
+[CanOpen]
+MimeTypes = "text/plain;application/pdf;"
+
 [Release]
 Test = "Value1"
 InReleaseOnly = "Value3"
